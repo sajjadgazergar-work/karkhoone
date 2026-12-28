@@ -63,7 +63,7 @@ cd ~/projects/karkhoone
 
 ## چند تا حساب داری؟
 
-توی قفسهٔ **حساب‌ها** دکمهٔ «همه رو روشن کن» رو بزن، یا به سرتیم بگو. بعدش:
+توی اتاقِ **حساب‌ها** دکمهٔ «همه رو روشن کن» رو بزن، یا به سرتیم بگو. بعدش:
 
 - هر کار می‌ره روی حسابی که برای کلِ اون کار جا داره، کسی باهاش کار نمی‌کنه و سهمیه‌ش زودتر از بقیه پر می‌شه. این‌جوری چیزی هدر نمی‌ره.
 - دو تا کارِ هم‌زمان می‌رن روی دو تا حسابِ جدا.
@@ -85,6 +85,23 @@ cd ~/projects/karkhoone
 
 اگه می‌خوای اول دستت راه بیفته، از `···` بالای صفحه **حالت تمرینی** رو بزن. اون‌جا همه‌چیز نمایشیه و سهمیه مصرف نمی‌شه.
 
+## صفحه چه شکلیه؟
+
+سرتیم همیشه یه طرفه و باهاش حرف می‌زنی. طرفِ دیگه ده تا اتاقه. با ستونِ وسط عوضشون می‌کنی، روی گوشی با نوارِ پایین، و اگه دستت روی صفحه‌کلیده با کلیدهای `1` تا `0`.
+
+| اتاق | توش چیه؟ |
+|---|---|
+| **سالن** | خودِ کارخونه: آدم‌ها سرِ میزشون، کارها روی نوار، و تابلوی سرتیم بالای سرِ همه |
+| **زنده** | صفحهٔ کارِ هر آدم، همین الان |
+| **کد** | هر خطی که عوض شده، و نقشهٔ همهٔ فایل‌ها |
+| **کارها** | هر کار کجاست: توی صف، ساخت، بازرسی، وایساده یا تحویل |
+| **نتیجه** | چیزی که ساخته شده، زنده، به اندازهٔ گوشی و تبلت و کامپیوتر |
+| **تیم** | هر کس با چه مغزی کار می‌کنه |
+| **حساب‌ها** | از هر حساب چقدر مونده، و روشن و خاموشش |
+| **پایان** | ۱۲ تا چیزی که قبل از «تموم شد» ثابت می‌شن |
+| **نسخه‌ها** | برگشتن به قبل |
+| **دفتر** | پروژه چیه، قانون‌های خودت، و گزارشِ کارها |
+
 ## به سرتیم چی بگم؟
 
 هر چی، با زبون خودت:
@@ -95,7 +112,7 @@ cd ~/projects/karkhoone
 - «سهمیه‌م کمه، تیم رو سبک کن»
 - «بریم سراغ خط پایان»
 
-چیزی که ساخته می‌شه توی قفسهٔ **نتیجه** زنده بازه. همون‌جا امتحانش کن.
+چیزی که ساخته می‌شه توی اتاقِ **نتیجه** زنده بازه. همون‌جا امتحانش کن، و اگه ایرادی دیدی «یه چیزی درست نیست» رو بزن.
 
 توی حرف‌های سرتیم، اسمِ هر کار و هر آدم یه دکمه‌ست: بزنی، می‌ری سراغِ خودش. لازم نیست هر بار هم چیزی بنویسی؛ جواب‌ها معمولاً دکمه، نوار یا فهرستیه که با دست مرتبش می‌کنی. هر کاری هم که به یکی سپرده بشه همون‌جا یه کارت می‌شه و جلوی چشمت پیش می‌ره.
 
@@ -103,19 +120,32 @@ cd ~/projects/karkhoone
 
 لازم نیست حدس بزنی. کارخونه دو تا شاهد داره: گزارشی که T3 از هر قدم نگه می‌داره، و خودِ فایل‌ها.
 
-- **بالای صفحه** نوشته امروز چند خط عوض شده و آخرین خط کِی نوشته شده، با نمودارِ دقیقه‌به‌دقیقهٔ یک ساعتِ گذشته.
+- **بالای سالن** نوشته امروز چند خط عوض شده و آخرین خط کِی نوشته شده، با نمودارِ دقیقه‌به‌دقیقهٔ یک ساعتِ گذشته.
 - **صفحهٔ بزرگِ توی سالن** همون خط یا دستوریه که الان داره نوشته یا اجرا می‌شه.
-- **قفسهٔ زنده** هر قدمِ هر آدم رو نشون می‌ده: چی خوند، چی نوشت، چه تستی زد و چی جواب گرفت. پایینش هم دیوارِ کاشی‌هاست: هر کاشی یه فایله و اونی که تازه عوض شده روشنه.
+- **اتاقِ زنده** هر قدمِ هر آدم رو نشون می‌ده: چی خوند، چی نوشت، چه تستی زد و چی جواب گرفت.
+- **اتاقِ کد** خودِ خط‌ها رو نشون می‌ده. نقشهٔ «همهٔ پروژه» هم یه دیوارِ کاشیه: هر کاشی یه فایله و اونی که تازه عوض شده روشنه.
 - **«از اول ببین»** روی هر کار، ساخته شدنش رو مثل فیلم پخش می‌کنه.
 
 هر کس فقط خط‌های خودش رو به اسمش داره. چیزی که از کارِ یکی دیگه آورده شده جدا نوشته می‌شه، و چیزی که شمرده نشده نشون داده نمی‌شه. رمزها و کلیدها هم همه‌جا پوشیده می‌شن.
+
+## اگه برنامه‌نویسی
+
+لازم نیست باشی. ولی اگه هستی:
+
+![اتاقِ کد](docs/code.png)
+
+- **`Ctrl K`** همه‌چیز رو پیدا می‌کنه: اتاق، کار، آدم، فایل، یا یه کلمه توی خودِ کد.
+- **اتاقِ کد** تغییرهای یه کار، یه commit یا ثبت‌نشده‌ها رو خط‌به‌خط نشون می‌ده. با `j` و `k` بینِ فایل‌ها برو و با `v` بگو «دیدم».
+- **روی شمارهٔ یه خط بزن** و همون‌جا به سرتیم بگو چی باید عوض بشه. با `Shift` چند خط رو با هم بردار.
+- **نوارِ پایینِ صفحه** شاخهٔ git، فایل‌های ثبت‌نشده، آخرین تست و سهمیه‌ها رو می‌گه.
+- **`?`** همهٔ کلیدها رو نشون می‌ده. با صفحه‌کلیدِ فارسی هم کار می‌کنن.
 
 ## تیم رو خودت هم می‌تونی عوض کنی
 
 - **مغز یه نفر:** روش بزن و یکی دیگه انتخاب کن، یا ته سیمش رو بگیر و بکش روی یه پریز دیگه.
 - **آدم جدید:** روی یه میز خالی بزن.
 - **حساب:** روی پریز پایین سالن بزن و هر حساب رو روشن یا خاموش کن. توی کارتِ هر آدم هم می‌تونی بگی فقط با یه حساب کار کنه.
-- **پشیمون شدی؟** توی تب «تیم» دکمهٔ «تیم رو برگردون به قبل» هست.
+- **پشیمون شدی؟** توی اتاقِ «تیم» دکمهٔ «تیم رو برگردون به قبل» هست.
 
 معنی شکل‌ها و رنگ‌ها: `···` ← «توی سالن چه خبره؟»
 
@@ -175,8 +205,9 @@ Karkhoone ("factory") is a page on top of [T3 Code](https://t3.codes) where a no
 - The proof of work has two witnesses, joined in `lib/work.mjs`. `lib/eyes.mjs` reads T3's own record (sqlite, strictly read-only; when it can't be read the page falls back to the files alone) and masks every secret before anything leaves it. `lib/disk.mjs` counts the files themselves through a private git index, so the user's repository is never touched. It also tells what was written from what was only merged in: read `joined()` before changing anything there, `test/count.test.mjs` shows the cases.
 - `lib/runner.mjs` keeps each project's result running on its own port, so the user can open it.
 - `bin/factory` is the lead's own tool. `playbook/leader.md` is his job description, `playbook/roles/` the others', `playbook/finish.md` the twelve finish-line checks. `bin/karkhoone.mjs` sets the page up and turns it on and off.
-- `web/` is plain ES modules. The talk: `chat.js` (the feed), `rows.js` (what happened, as rows), `md.js` + `signs.js` (words that lead to the real thing), `asks.js` (one shape per kind of question), `ticket.js` (a piece at work), `smart.js` (what the page can answer or suggest by itself), `compose.js`. The proof: `now.js` (every step, and its wording), `live.js` (screens, wall of files, film). The hall: `stage.js`, `scenery.js`, `cast.js`, `truck.js`. `practice.js` and `drill.js` are a pretend server with the same API; `embed.css` is for showing the page inside a chat.
+- `web/` is plain ES modules. The frame: `app.js`, `rooms.js` (ten rooms, one at a time), `find.js` (Ctrl K), `status.js` (the line at the foot), `crew.js` (the team along the bottom of every room). The rooms: `works.js`, `code.js` (diffs, search and the map), `result.js`, `pages.js` (team, accounts, finish, saves, book). The talk: `chat.js` (the feed), `rows.js` (what happened, as rows), `md.js` + `signs.js` (words that lead to the real thing), `asks.js` (one shape per kind of question), `ticket.js` (a piece at work), `smart.js` (what the page can answer or suggest by itself), `compose.js`. The proof: `now.js` (every step, and its wording), `live.js` (screens, wall of files, film). The hall: `stage.js`, `scenery.js`, `cast.js` (what the people look like), `mate.js` (how they move), `truck.js`. `practice.js`, `drill.js` and `repo.js` are a pretend server with the same API; `embed.css` is for showing the page inside a chat.
 - The lead only writes Markdown. The page decides the shape: a list of pieces becomes a board, two pictures become before and after, a question becomes buttons or a slider. Nothing in a message can run, and half-written text never shows its scaffolding (`test/talk.test.mjs`).
 - One class name means one thing. `test/style.test.mjs` fails when two parts of the page use the same name for different things.
+- The page is redrawn while people use it. Draw through `part()` in `web/util.js` (or `settle()` for a row of things that stay): it never takes a button away from under a pressed finger, and the keyboard keeps its place.
 - Yellow means "needs the user" and nothing else. Every movement in the hall stands for a real event, and every number for something that was counted.
 - Fonts: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar), both under the SIL Open Font License (texts in `web/fonts/`).

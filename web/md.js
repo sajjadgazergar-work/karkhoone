@@ -44,10 +44,12 @@ function shape(list) {
 const TONES = [['off', /شروع نشده|بعداً|بعدا |بعد از|خاموش|فعلاً نه|لازم نیست|کنار گذاشته/], ['bad', /ایراد|رد شد|خراب|خطا|گیر کرده|قطع|نشد|ناقص|\bfail|\bbroken/i], ['need', /منتظر|نوبت|توی صف|در صف|مونده|تصمیم|\bwaiting|\bnext|\bto ?do\b/i], ['go', /در حال|داره |الان|دستِ? ?(بازرس|سازنده|طراح|کارگر)|دارم |مشغول|\bin progress|\bbuilding/i], ['ok', /تموم|آماده|انجام شد|تحویل|قبول|درست شد|حل شد|روشنه|سبز|ثابت|\bdone|\bready|\bpass|^[✓✔✅]/i]];
 export const toneOf = s => { const t = bare(s); if (!t || t.length > 34) return ''; if (/آماده نیست|تموم نشده|هنوز نه/.test(t)) return 'need'; return TONES.find(([, re]) => re.test(t))?.[0] || ''; };
 
+/* Quick answers become buttons somewhere else; what he wrote between them has nothing left to divide. */
+const BETWEEN = /(\]\(say:[^)\n]*\))[ \t]*(?:[·•|\/،,;–—-]+|یا)[ \t]*(?=\[[^\]\n]*\]\(say:|$)/gm;
 /** Turns blocks into HTML. ctx: { signs, file(name), next: [], v } */
 export class Ink {
   constructor(ctx = {}) { this.c = { next: [], used: new Set(), ...ctx }; }
-  draw(text, live) { const list = parse(live ? this.whole(text) : text, live), html = list.map(b => this.block(b)).filter(Boolean); return html.join(''); }
+  draw(text, live) { const list = parse((live ? this.whole(text) : text).replace(BETWEEN, '$1 '), live), html = list.map(b => this.block(b)).filter(Boolean); return html.join(''); }
   /** While the text still grows: close what is open, hide what is only half there. */
   whole(t) {
     t = t.replace(/!?\[[^\]\n]*(\](\([^)\n]*)?)?$/, m => /^!/.test(m) ? '' : m.replace(/^\[/, '').replace(/\](\([^)\n]*)?$/, '')); const line = t.slice(t.lastIndexOf('\n') + 1); if (/^\s*([-*•]|[\d۰-۹]{1,3}[.)]?|#{1,6}|>)\s*$/.test(line)) return t.slice(0, t.length - line.length);

@@ -1,7 +1,9 @@
 // The hall without a browser: whatever the width and the team, every piece of work has a real place to stand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BLOCK, blocks, columns } from '../web/code.js';
 import { plan, Stage } from '../web/stage.js';
+import { loop } from '../web/util.js';
 
 const WIDTHS = [300, 326, 358, 390, 430, 520, 619, 620, 700, 741, 820, 861, 960, 1120, 1300, 1600], TEAMS = [];
 for (let build = 1; build <= 4; build++) for (let review = 0; review <= 3; review++) for (let studio = 0; studio <= 2; studio++) TEAMS.push({ build, review, studio });
@@ -31,4 +33,19 @@ test('from a computer to a phone and back: the shelf shows what fits, nothing is
 });
 test('a piece that lost its place while it was on its way does not stop the hall', () => {
   const s = hall(390), b = { id: 't9', slot: null, x: 10, y: 20, k: 1 }; assert.deepEqual(s.spot(b), [10, 20, 1]); assert.equal(Stage.prototype.belted.call(s, b), null);
+});
+
+test('the page draws only the pictures somebody needs, and never asks for two at once', async () => {
+  const asked = [], was = globalThis.requestAnimationFrame, say = [0, 0, 5, 5, null], rest = () => new Promise(r => setTimeout(r, 30)); let n = 0; globalThis.requestAnimationFrame = f => asked.push(f);
+  try {
+    const wake = loop(() => say[n++]), next = () => asked.shift()(n); wake(); wake(); assert.equal(asked.length, 1, 'one at a time');
+    next(); assert.equal(asked.length, 1, 'something moves: the next one at once'); next(); next(); assert.equal(asked.length, 0, 'nothing moves: not yet'); await rest(); assert.equal(asked.length, 1, 'but now and then');
+    next(); wake(); assert.equal(asked.length, 1, 'woken before its time'); next(); await rest(); assert.equal(asked.length, 0, 'nobody looks: no more'); assert.equal(n, say.length);
+  } finally { globalThis.requestAnimationFrame = was; }
+});
+
+test('a long file is laid out in blocks: every line is there once, in order, and each block knows how high it is', () => {
+  const rows = Array.from({ length: BLOCK * 3 + 7 }, (_, i) => i % 40 === 0 ? `<b>${i}</b>` : `<p>${i}</p>`), out = blocks(rows, i => i % 40 === 0), parts = [...out.matchAll(/style="--n:(\d+);--g:(\d+)">(.*?)<\/div>/g)];
+  assert.equal(parts.length, 4); assert.equal(parts.map(p => p[3]).join(''), rows.join('')); for (const [, n, g, inside] of parts) { assert.equal(+n, inside.split('<p>').length - 1); assert.equal(+g, inside.split('<b>').length - 1); assert.ok(+n + +g <= BLOCK); }
+  assert.equal(columns('abc'), 3); assert.equal(columns('\tx'), 9); assert.equal(columns('ab\tx'), 9); assert.equal(blocks([], () => false), '');
 });

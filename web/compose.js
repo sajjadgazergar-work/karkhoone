@@ -26,11 +26,11 @@ export class Composer {
   point(about) { this.about = about; this.tag.hidden = !about; this.tag.replaceChildren(...(about ? [icon('chat', 14), h('span', h('small', 'دربارهٔ '), about.label || about.quote), h('button.quiet', { type: 'button', 'aria-label': 'بی‌خیالِ این', onclick: () => { this.point(null); this.box.focus(); } }, icon('x', 14))] : [])); if (about) this.box.focus(); }
   key(e) {
     if (!this.names.hidden && this.list.length) { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); this.at = (this.at + d + this.list.length) % this.list.length; return this.shown(); } if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); return this.put(this.list[this.at]); } if (e.key === 'Escape') { e.preventDefault(); this.names.hidden = true; return; } }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); } else if (e.key === 'ArrowUp' && !this.box.value) { const last = this.app.v?.timeline.findLast(x => x.k === 'me')?.text; if (last) { e.preventDefault(); this.fill(last); } } else if (e.key === 'Escape' && this.about) this.point(null);
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); } else if (e.key === 'ArrowUp' && !this.box.value) { const last = this.app.v?.timeline.findLast(x => x.k === 'me')?.text; if (last) { e.preventDefault(); this.fill(last); } } else if (e.key === 'Escape') this.about ? this.point(null) : this.box.blur();
   }
   async send(text = this.box.value.trim()) {
     const own = text === this.box.value.trim(), pics = own ? this.pics : [], about = own ? this.about : null; if (!text && !pics.length) return; if (own) { this.box.value = ''; this.pics = []; this.drawPics(); this.point(null); keep.set(`draft.${this.id}`, null); this.think(); }
-    return this.chat.send(text, { images: pics, at: about && { task: about.task, quote: about.quote, show: !!about.task }, label: about?.label || about?.quote });
+    return this.chat.send(text, { images: pics, at: about && { task: about.task, quote: about.quote, code: about.code, result: about.result, show: !!about.task }, label: about?.label || about?.quote });
   }
 
   /* names: @ */

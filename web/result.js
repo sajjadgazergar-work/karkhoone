@@ -1,0 +1,37 @@
+// The thing itself, running, in a device that always fits: a phone, a tablet, a computer, or the phone and the computer side by side.
+import { ago, clamp, fa, h, icon, keep, lat, part } from './util.js';
+
+const SIZES = { phone: ['گوشی', 390, 780], tablet: ['تبلت', 820, 1100], desk: ['کامپیوتر', 1280, 800] }, KINDS = [['phone', 'phone1', 'گوشی'], ['tablet', 'tablet1', 'تبلت'], ['desk', 'desk1', 'کامپیوتر'], ['both', 'both1', 'هر دو']];
+export class Result {
+  constructor(app) {
+    this.app = app; this.kind = keep.get('device') || 'phone'; if (!KINDS.some(k => k[0] === this.kind)) this.kind = 'phone'; this.nonce = 0; this.at = '';
+    this.tools = h('div.s-tools'); this.path = h('input', { type: 'text', dir: 'ltr', spellcheck: false, 'aria-label': 'آدرسِ داخلِ برنامه', placeholder: '/', onkeydown: e => { if (e.key === 'Enter') { this.at = this.path.value.trim(); this.again(); e.currentTarget.blur(); } } }); this.bar = h('form.s-bar', { onsubmit: e => e.preventDefault() }, h('button.quiet', { type: 'button', title: 'از نو بازش کن', 'aria-label': 'از نو بازش کن', onclick: () => this.again() }, icon('undo', 16)), this.path);
+    this.box = h('div.s-stage'); this.pics = h('div.s-pics'); this.el = h('section.r-room.r-result', { 'aria-label': 'نتیجه' }, h('header.r-head', h('h1.r-sign', 'نتیجه'), this.bar, this.tools), this.box, this.pics); new ResizeObserver(() => this.fit()).observe(this.box);
+  }
+  open(on) { this.on = on; if (on) this.fit(); } lively() {}
+  again() { this.nonce++; this.sync(this.app.v); }
+  /** What to load: the way in that allows being shown here, with the path the user typed. */
+  url(l) { const base = l.inside || l.url; if (!this.at) return base; try { const u = new URL(this.at.replace(/^[^/#?]/, '/$&'), base); return u.origin === new URL(base).origin ? u.href : base; } catch { return base; } }
+  /** Only loaded again when it really changed, so whatever the user is trying there survives. */
+  sync(v) {
+    const app = this.app, l = v.live, mock = !!app.api.mock?.(v), up = mock || l?.state === 'up', alone = !mock && !!l?.shut, newest = v.timeline.findLast(e => e.k === 'done')?.at || 0, run = (e, f) => app.sheets.run(e.currentTarget, f, false); if (this.id !== app.id) { this.id = app.id; this.at = this.path.value = ''; }
+    if (l?.state === 'off' && !this.waking && this.on) { this.waking = true; app.post('live').catch(() => {}).finally(() => { this.waking = false; }); } this.bar.hidden = !up || alone || mock; if (up && !mock && document.activeElement !== this.path) { try { const u = new URL(l.url); this.path.placeholder = `${u.host}${u.pathname}`; } catch {} }
+    if (part(this.box, [up, l?.url, l?.inside, l?.shut, l?.state, up && l?.at, l?.why, this.nonce, this.at, this.kind, mock ? app.api.mockKey(v) : 0], () => up ? alone ? h('div.nothing', icon('out', 30), h('b', 'این سایت فقط جدا باز می‌شه'), h('p', 'خودش اجازه نمی‌ده داخلِ یه صفحهٔ دیگه نشون داده بشه.'), h('a.btn', { href: l.url, target: '_blank', rel: 'noopener' }, icon('out', 15), 'بازش کن')) : (this.kind === 'both' ? ['desk', 'phone'] : [this.kind]).map(k => this.device(k, mock ? app.api.mock(v) : h('iframe', { src: this.url(l), title: `نتیجهٔ زنده روی ${SIZES[k][0]}`, sandbox: 'allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads' })))
+      : h('div.nothing', !l ? [icon('eye', 30), h('b', 'هنوز چیزی برای بازکردن نیست'), h('p', 'اولین تیکه‌ای که راه بیفته، همین‌جا زنده بازش می‌کنی و امتحانش می‌کنی.')] : l.state !== 'failed' ? [h('span.dots', h('i'), h('i'), h('i')), h('b', 'داره روشن می‌شه'), h('p', 'معمولاً چند ثانیه؛ برای پروژه‌های بزرگ یکی دو دقیقه.')]
+        : [icon('plug', 30), h('b', 'نتیجه روشن نشد'), h('p', `${l.why || ''} خودِ پروژه سر جاشه.`), h('div.s-tools', h('button.main', { type: 'button', onclick: e => run(e, () => app.post('say', { text: 'نتیجه روشن نمی‌شه. ببین چرا و درستش کن.' }).then(() => app.see('chat'))) }, 'به سرتیم بگو درستش کنه'), h('button', { type: 'button', onclick: e => run(e, () => app.post('live', { again: true })) }, 'دوباره امتحان کن')), l.tail && h('details', h('summary', 'جزئیات فنی'), h('pre', { dir: 'ltr' }, l.tail))]))) { this.loadedAt = Date.now(); this.fit(); }
+    const newer = up && !mock && !alone && newest > this.loadedAt; part(this.tools, [up, alone, this.kind, newer, l?.url], () => up && !alone ? [h('div.seg', { role: 'radiogroup', 'aria-label': 'اندازه' }, KINDS.map(([k, ic, t]) => h('button', { type: 'button', role: 'radio', class: `s-${k}`, 'aria-checked': String(this.kind === k), title: t, 'aria-label': t, onclick: () => { this.kind = k; keep.set('device', k); this.sync(app.v); } }, icon(ic, 18)))), newer && h('button.btn.s-newer', { type: 'button', onclick: () => this.again() }, icon('undo', 15), 'نسخهٔ تازه‌تر رو بیار'), !mock && h('a.btn', { href: l.url, target: '_blank', rel: 'noopener', title: 'جدا باز کن' }, icon('out', 15), h('span', 'جدا باز کن')), h('button.main', { type: 'button', onclick: () => app.chatAbout({ label: `نتیجه${this.at ? ` · ${lat(this.at)}` : ''}`, result: { path: this.at, as: this.kind } }) }, icon('chat', 16), h('span', 'یه چیزی درست نیست'))] : null);
+    const shots = v.shots.filter(s => s.file).slice(-12).reverse(); part(this.pics, [shots], () => shots.length ? [h('small', 'عکس‌هایی که سرتیم گذاشته'), h('div', shots.map(s => h('button', { type: 'button', title: `${s.say || 'عکس'} · ${ago(s.at)}`, 'aria-label': s.say || 'عکس', onclick: () => app.sheets.gallery(s.file) }, /\.(mp4|webm)$/.test(s.file) ? h('video', { src: app.file(s.file), muted: true, preload: 'metadata' }) : h('img', { src: app.file(s.file), alt: '', loading: 'lazy' }))))] : null);
+  }
+  device(k, inside) { const [name, w, hh] = SIZES[k]; return h('figure', { class: `s-dev s-is-${k}`, 'data-w': w, 'data-h': hh }, h('div.s-screen', inside), h('figcaption', { dir: 'rtl' }, name, h('small', `${fa(w)} پیکسل`))); }
+  /** Every device keeps its true width in points and is drawn smaller, as a whole, until it fits. */
+  fit() {
+    const W = this.box.clientWidth - 28, H = this.box.clientHeight - 20, all = [...this.box.querySelectorAll('.s-dev')]; if (W < 60 || !all.length) return; const edge = 10, two = all.length > 1, small = innerWidth < 600 && !two && this.kind === 'phone';
+    if (small) { const e = all[0]; e.style.cssText = `width:${W + 28}px;height:${H + 20}px`; e.firstChild.style.cssText = `width:${W + 28}px;height:${H + 20}px`; e.classList.add('s-whole'); return; }
+    for (const e of all) {
+      const w = Number(e.dataset.w), phone = e.classList.contains('s-is-phone'), room = two ? phone ? W * .26 : W * .72 : W, tall = H - 24, least = phone ? 640 : 560; let hh = Number(e.dataset.h), s = Math.min(1, room / (w + edge * 2), tall / (Math.min(hh, phone ? 700 : hh) + edge * 2)); hh = clamp(tall / s - edge * 2, least, phone ? 844 : hh * 1.25); s = Math.min(s, tall / (hh + edge * 2)); e.classList.remove('s-whole');
+      e.style.cssText = `width:${Math.floor((w + edge * 2) * s)}px;height:${Math.floor((hh + edge * 2) * s) + 24}px`; e.firstChild.style.cssText = `width:${w + edge * 2}px;height:${Math.floor(hh + edge * 2)}px;transform:scale(${s.toFixed(4)})`;
+    }
+  }
+  key(e) { if (e.key === 'r') { this.again(); return true; } if (e.key === 'v') { this.kind = KINDS[(KINDS.findIndex(k => k[0] === this.kind) + 1) % KINDS.length][0]; keep.set('device', this.kind); this.sync(this.app.v); return true; } return false; }
+}
+

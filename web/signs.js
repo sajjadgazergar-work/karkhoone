@@ -8,7 +8,7 @@ const flex = { 'ی': '[یيى]', 'ک': '[کك]', 'ه': '[هۀة]', 'ا': '[اآ�
 /** The same words however they are typed: other letters for the same sound, with or without the small signs and half spaces. */
 const loose = t => [...t.replace(/[\u064b-\u0655\u2066-\u2069]/g, '').replace(/[\s\u200c]+/g, ' ').trim()].map(c => c === ' ' ? '[\\s\\u200c]*' : (flex[c] || esc(c)) + MARKS).join('');
 const flat = t => t.replace(/[\u064b-\u0655\u200c\u2066-\u2069\s]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toLowerCase();
-export const TABS = { 'زنده': 'live', 'نتیجه': 'result', 'کارها': 'plan', 'تیم': 'team', 'حساب‌ها': 'accounts', 'خط پایان': 'finish', 'نسخه‌ها': 'saves', 'دفتر': 'book' };
+export const TABS = { 'سالن': 'hall', 'زنده': 'live', 'کد': 'code', 'نتیجه': 'result', 'کارها': 'plan', 'تیم': 'team', 'حساب‌ها': 'accounts', 'پایان': 'finish', 'خط پایان': 'finish', 'نسخه‌ها': 'saves', 'دفتر': 'book' };
 const COMPANY = { claude: 'کلاد', codex: 'کدکس', gemini: 'جمینای' };
 
 export class Signs {
@@ -37,7 +37,7 @@ export class Signs {
     if (kind === 'member') { const m = v.team.find(x => x.id === id); return m ? { s: m.busy ? 'busy' : m.state, c: m.vendor, role: m.role, title: [lat(m.brain), m.busy ? `سرِ «${m.busy.title}»` : m.state === 'on' ? 'آماده' : 'استراحت'].join(' · ') } : null; }
     if (kind === 'account') { const a = Object.values(v.power || {}).flat().find(x => x.id === id), c = Object.keys(v.power || {}).find(k => v.power[k].includes(a)); return a ? { s: a.state, c, title: a.windows?.length ? `الان ${fa(a.left.now)}٪ و هفته ${fa(a.left.week)}٪ مونده` : '' } : null; }
     if (kind === 'accounts') return { s: id ? 'one' : '', c: COMPANY[id] ? id : null, title: 'حساب‌ها رو ببین' }; if (kind === 'file') return { title: place(id, v.places || {}).name || 'ببین توش چی نوشته شد' };
-    return { result: { s: v.live?.state || 'off', title: v.live ? 'بازش کن و امتحانش کن' : 'هنوز چیزی برای باز کردن نیست' }, live: { title: 'ببین الان دقیقاً چی کار می‌کنن' }, hall: { title: 'سالن' }, plan: { title: 'همهٔ کارها' }, team: { title: 'تیم' }, finish: { title: 'خط پایان' }, saves: { title: 'نسخه‌ها' }, book: { title: 'دفتر' } }[kind] || null;
+    return { result: { s: v.live?.state || 'off', title: v.live ? 'بازش کن و امتحانش کن' : 'هنوز چیزی برای باز کردن نیست' }, live: { title: 'ببین الان دقیقاً چی کار می‌کنن' }, code: { title: 'خودِ کد رو ببین' }, hall: { title: 'سالن' }, plan: { title: 'همهٔ کارها' }, team: { title: 'تیم' }, finish: { title: 'خط پایان' }, saves: { title: 'نسخه‌ها' }, book: { title: 'دفتر' } }[kind] || null;
   }
   /** A file is only a sign when somebody really touched it here. */
   fileOf(name) { const N = this.app.now, n = name.trim(); if (!/\.[a-z]\w{0,6}$/i.test(n)) return null; const hit = N.files.has(n) ? n : [...N.files.keys()].find(f => f.endsWith(`/${n}`)); return hit ? `file/${hit}` : null; }

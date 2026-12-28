@@ -9,7 +9,7 @@ export const when = t => { const days = Math.round((midnight(t) - midnight(Date.
 function doing(a, app) {
   const at = j => j.project && j.project !== app.id ? `پروژهٔ «${app.glances.find(g => g.id === j.project)?.title || 'دیگه'}»` : app.v?.team.find(m => m.id === j.member)?.name || 'یکی از تیم';
   if (a.state === 'held') return ['bad', 'خودِ شرکتش متوقفش کرده']; if (a.state === 'gone') return ['bad', 'دیگه توی T3 نیست']; if (a.state === 'off') return ['', a.free ? 'خاموش؛ رایگان و کوچیکه' : 'خاموش'];
-  if (a.state === 'rest') return ['wait', a.why === 'signin' ? 'از T3 بیرون افتاده؛ دوباره واردش شو' : a.until ? `${a.windows.length && a.left.week < 3 && a.left.now >= 10 ? 'سهمیهٔ هفته‌ش تموم شده' : 'تموم شده'}؛ ${when(a.until)} پر می‌شه` : 'تموم شده؛ تا پر بشه استراحت']; if (a.jobs.length) return ['go', `${[...new Set(a.jobs.map(at))].join(' و ')} مشغولِ کاره`];
+  if (a.state === 'rest') return ['wait', a.why === 'signin' ? 'از T3 بیرون افتاده؛ دوباره واردش شو' : a.until ? `${a.windows.length && a.left.now >= 10 && a.until - Date.now() > 5.2 * 36e5 ? 'سهمیهٔ هفته‌ش تموم شده' : 'تموم شده'}؛ ${when(a.until)} پر می‌شه` : 'تموم شده؛ تا پر بشه استراحت']; if (a.jobs.length) return ['go', `${[...new Set(a.jobs.map(at))].join(' و ')} مشغولِ کاره`];
   return a.lead ? ['go', 'سرتیم با این کار می‌کنه'] : ['', a.today ? `آماده · امروز ${fa(a.today)} کار` : 'آماده'];
 }
 const bar = (name, n, low) => h('div', h('span', name), h('i', { class: n < low ? 'low' : '' }, h('b', { style: { width: `${n}%` } })), h('em', pct(n)));

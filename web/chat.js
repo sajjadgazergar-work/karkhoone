@@ -10,7 +10,7 @@ import { rows } from './rows.js';
 import { Signs } from './signs.js';
 import { away, pageCard } from './smart.js';
 import { Shelf, Ticket } from './ticket.js';
-import { $, $$, clamp, clock, fa, h, icon, keep, part, span, ticks } from './util.js';
+import { $, $$, clamp, clock, fa, h, icon, keep, part, settle, span, ticks } from './util.js';
 import { teamWords, told } from './words.js';
 
 const ROWS = 70, AWAY = 10 * 60_000, SIZES = [13.5, 14.5, 15.5, 17, 19], FARSI = /[\u0600-\u06ff]/, dirOf = t => FARSI.test(t) || !/[a-z]/i.test(t) ? 'rtl' : 'ltr', esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -84,13 +84,13 @@ export class Chat {
 
   /* the rows */
   paint(named) {
-    const v = this.v; if (!v) return; const p = this.pen, all = rows(v, { sent: this.sent, cards: this.cards, since: this.since, live: p && { run: p.run, i: p.i, text: p.goal } }), list = all.slice(-ROWS * this.pages), first = !this.painted, calm = this.app.calm, was = new Map(), stay = new Set(), born = []; this.more.hidden = all.length <= list.length; let prev = null;
-    this.last = { lead: list.findLast(x => x.k === 'lead' && !x.live), me: list.findLast(x => x.k === 'me') }; if (!first && !calm) for (const [k, r] of this.at) if (r.classList.contains('t-work')) was.set(k, r.getBoundingClientRect().top); this.sinceRow = null;
+    const v = this.v; if (!v) return; const p = this.pen, all = rows(v, { sent: this.sent, cards: this.cards, since: this.since, live: p && { run: p.run, i: p.i, text: p.goal } }), list = all.slice(-ROWS * this.pages), first = !this.painted, calm = this.app.calm, was = new Map(), stay = new Set(list.map(x => x.key)), born = []; this.more.hidden = all.length <= list.length; let prev = null;
+    this.last = { lead: list.findLast(x => x.k === 'lead' && !x.live), me: list.findLast(x => x.k === 'me') }; if (!first && !calm) for (const [k, r] of this.at) if (r.classList.contains('t-work')) was.set(k, r.getBoundingClientRect().top); this.sinceRow = null; /* first out with the old, so nothing that stays has to move */ for (const [k, r] of this.at) if (!stay.has(k)) { r.remove(); this.at.delete(k); this.things.delete(k); }
     for (const x of list) {
-      stay.add(x.key); let row = this.at.get(x.key); if (!row) { row = h('div'); row.dataset.key = x.key; this.at.set(x.key, row); born.push([row, x]); } const c = `row t-${x.k}${x.first ? ' first' : ''}${x.note ? ' note' : ''}${p?.key === x.key ? ' writing' : ''}${x.key === this.last.lead?.key ? ' newest' : ''}`; if (row.className !== c) row.className = c;
+      let row = this.at.get(x.key); if (!row) { row = h('div'); row.dataset.key = x.key; this.at.set(x.key, row); born.push([row, x]); } const c = `row t-${x.k}${x.first ? ' first' : ''}${x.note ? ' note' : ''}${p?.key === x.key ? ' writing' : ''}${x.key === this.last.lead?.key ? ' newest' : ''}`; if (row.className !== c) row.className = c;
       if (prev ? prev.nextSibling !== row : this.list.firstChild !== row) prev ? prev.after(row) : this.list.prepend(row); prev = row; this.draw(row, x, v, named);
     }
-    for (const [k, r] of this.at) if (!stay.has(k)) { r.remove(); this.at.delete(k); this.things.delete(k); } this.painted = true; if (first) return; const news = born.filter(([, x]) => x.k !== 'me' && x.k !== 'day'); if (news.length && !this.pinned) this.unread = (this.unread || 0) + news.length; this.follow();
+    this.painted = true; if (first) return; const news = born.filter(([, x]) => x.k !== 'me' && x.k !== 'day'); if (news.length && !this.pinned) this.unread = (this.unread || 0) + news.length; this.follow();
     if (!calm) { for (const [r, x] of born) r.animate([{ opacity: 0, transform: x.k === 'me' ? 'translateY(14px) scale(.97)' : 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: x.k === 'me' ? 210 : 280, easing: 'cubic-bezier(.2,.8,.3,1)' }); for (const [k, top] of was) { const r = this.at.get(k), d = r ? top - r.getBoundingClientRect().top : 0; if (Math.abs(d) > 6 && Math.abs(d) < 1400) r.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,.8,.3,1)' }); } }
   }
   draw(row, x, v, named) {
@@ -152,7 +152,7 @@ export class Chat {
   /* questions wait at the end of the talk until you answer */
   questions() {
     const v = this.v, going = new Set(this.sent.filter(m => m.ask && m.state !== 'failed').map(m => m.ask)), open = v.asks.filter(a => !a.answeredAt && !going.has(a.id)), key = JSON.stringify([v.lead.rescue, open.map(a => a.id)]); if (this.asked === key) return; this.asked = key; const old = new Map($$('.ask[data-q]', this.asks).map(e => [e.dataset.q, e]));
-    const news = open.filter(a => !old.has(a.id)); this.asks.replaceChildren(...[v.lead.rescue && rescue(this, v.lead.rescue), ...open.map(a => old.get(a.id) || question(this, a))].filter(Boolean)); if (news.length && this.painted && !this.app.calm) for (const a of news) $(`.ask[data-q="${a.id}"]`, this.asks)?.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+    const news = open.filter(a => !old.has(a.id)); settle(this.asks, [v.lead.rescue && rescue(this, v.lead.rescue), open.map(a => old.get(a.id) || question(this, a))]); if (news.length && this.painted && !this.app.calm) for (const a of news) $(`.ask[data-q="${a.id}"]`, this.asks)?.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
   }
   /** Everything you say goes through here. It stands on the page at once; the factory confirms it a moment later. */
   async send(text = '', { images = [], at, label, ask, option } = {}) {

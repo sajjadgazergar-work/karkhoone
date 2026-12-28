@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import * as Code from './lib/code.mjs';
 import * as T3 from './lib/t3.mjs';
 import { LEVELS, MODELS, PRESETS, ROLES, SEATS, VENDORS, levelsOf } from './lib/catalog.mjs';
 import { folders, forget, gist, slug } from './lib/folders.mjs';
@@ -75,14 +76,16 @@ async function newProject({ way, title, idea, folder }) {
 }
 const photo = (id, img) => { const m = String(img || '').match(/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/); if (!m) throw new Refuse('فقط عکس می‌شه فرستاد.'); const buf = Buffer.from(m[2], 'base64'); if (buf.length > 12e6) throw new Refuse('عکس خیلی بزرگه.'); const name = `me-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`; fs.writeFileSync(path.join(dirOf(id), 'files', name), buf, { mode: 0o600 }); return name; };
 
+const one = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n); // what comes from the page, in one line
 const TEAM = new Set(['teamSet', 'teamAdd', 'teamRest', 'teamWake', 'teamRemove', 'teamPreset', 'teamUndo']);
 const does = {
   async say(id, b) {
     const text = String(b.text || '').trim().slice(0, 12_000), l = live(id, push), pics = (b.images || []).slice(0, 4).map(i => photo(id, i)); if (!text && !pics.length) throw new Refuse('چیزی ننوشتی.');
     const machine = pics.map(p => `The user attached a picture: ${path.join(dirOf(id), 'files', p)}`); if (pics.length) change(id, 'user', (s, emit) => emit('photo', { files: pics }));
-    const at = b.at && typeof b.at === 'object' ? b.at : {}, seen = at.task && read(id).tasks[at.task]; if (seen) machine.push(`On the page the user has the card of ${seen.id} «${seen.title}» open, so "this" may mean that piece.`); else if (at.result) machine.push('On the page the user is looking at the running result right now, so "this" may mean something they see there.');
-    const quote = String(at.quote || '').replace(/\s+/g, ' ').trim().slice(0, 600); if (quote) machine.push(`The user is talking about this part of the page: «${quote}»`);
-    if (b.ask) { const q = act(id, 'answer', { ask: b.ask, text: text || '(عکس)', option: b.option }, 'user'); machine.push(`This answers ${q.id}: «${q.q}»${q.kind === 'approval' ? ' (approval)' : ''}`); } await l.tell(text || 'این عکس رو ببین.', { machine, id: b.cid, about: quote || (at.show && seen?.title), pics });
+    const at = b.at && typeof b.at === 'object' ? b.at : {}, seen = at.task && read(id).tasks[at.task]; if (seen) machine.push(`On the page the user has the card of ${seen.id} «${seen.title}» open, so "this" may mean that piece.`); else if (at.result) { const r = at.result === true ? {} : at.result, on = { phone: 'phone', tablet: 'tablet', desk: 'computer', both: 'computer and phone side by side' }[r.as]; machine.push(`On the page the user is looking at the running result right now${one(r.path, 200) ? `, at ${one(r.path, 200)}` : ''}${on ? `, in the size of a ${on}` : ''}, so "this" means something they see there.`); }
+    const c = at.code && typeof at.code === 'object' && one(at.code.file, 300) ? at.code : null, spot = c && `${one(c.file, 300)}${Number(c.from) ? `:${Number(c.from)}${Number(c.to) > Number(c.from) ? `–${Number(c.to)}` : ''}` : ''}`; if (c) machine.push(`The user points at this place in the code: ${spot}${read(id).tasks[c.task] ? `, in the state of ${c.task}` : ''}.${c.text ? ` The lines, as they are on the screen (+ added, - removed):\n${String(c.text).slice(0, 5000)}` : ''}`);
+    const quote = one(at.quote, 600); if (quote) machine.push(`The user is talking about this part of the page: «${quote}»`);
+    if (b.ask) { const q = act(id, 'answer', { ask: b.ask, text: text || '(عکس)', option: b.option }, 'user'); machine.push(`This answers ${q.id}: «${q.q}»${q.kind === 'approval' ? ' (approval)' : ''}`); } await l.tell(text || 'این عکس رو ببین.', { machine, id: b.cid, about: quote || (c ? path.posix.basename(spot) : at.show && seen?.title), pics });
   },
   async team(id, b) { if (!TEAM.has(b.op)) throw new Refuse('؟'); act(id, b.op, b, 'user'); const l = live(id, push); l.due = 0; },
   async pause(id, b) { act(id, 'pause', { on: !!b.on }, 'user'); const s = read(id); if (s.leader.thread) await live(id, push).tell('', { machine: [b.on ? 'The user pressed pause. Cancel every running member now with task_cancel, put their pieces back with `factory release`, start nothing new, and say in one Farsi line where things stopped.' : 'The user pressed continue. Run `factory` and go on from where things stopped.'], show: '' }); },
@@ -98,9 +101,11 @@ const does = {
 };
 /** The proof behind a piece, asked for when somebody opens it. */
 const looks = {
-  replay: (id, q) => live(id, push).work.replay(String(q.get('on') || '')).then(list => ({ list })), step: (id, q) => live(id, push).work.detail(q.get('thread'), q.get('n')), tree: async id => ({ files: await whole(read(id).path).catch(() => []) }),
+  replay: (id, q) => live(id, push).work.replay(String(q.get('on') || '')).then(list => ({ list })), step: (id, q) => live(id, push).work.detail(q.get('thread'), q.get('n')), tree: async id => ({ files: await Code.files(read(id).path, whole).catch(() => []) }),
   /** What a piece changed, file by file, or one file line by line. */
   made: (id, q) => live(id, push).work.changes(q.get('t'), q.get('file') || undefined),
+  /** For whoever reads code: the repository, its commits, one file, a word in all of them, and what changed between two moments. */
+  git: id => Code.state(read(id).path).catch(() => ({ none: true })), log: async id => ({ list: await Code.log(read(id).path) }), file: async (id, q) => Code.read(await live(id, push).work.home(q.get('t')), q.get('file')), find: async (id, q) => Code.find(await live(id, push).work.home(q.get('t')), q.get('q')), diff: (id, q) => live(id, push).work.between(q.get('a'), q.get('b') || 'now', q.get('file') || undefined),
 };
 const build = String(Math.max(...['web', 'lib'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).map(f => fs.statSync(path.join(ROOT, d, f)).mtimeMs)))), boot = () => ({ build, projects: ids().map(i => live(i, push).glance()).sort((a, b) => b.changedAt - a.changedAt), power: strips(), held: settings().held, several: !!settings().several, rules: settings().rules, auto: settings().auto || {}, t3: accounts.t3, catalog: { VENDORS, MODELS: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { ...m, levels: levelsOf(k) }])), ROLES, LEVELS, SEATS, PRESETS: Object.fromEntries(Object.entries(PRESETS).map(([k, p]) => [k, { name: p.name, plain: p.plain, team: p.team(settings().accounts) }])) } });
 
