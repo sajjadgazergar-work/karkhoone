@@ -20,7 +20,7 @@ function way(x, t) {
 /** A ticket keeps its place on the page while its insides change, so nothing jumps under the finger. */
 export class Ticket {
   constructor(chat, row) {
-    const app = chat.app; Object.assign(this, { chat, app, row }); this.rail = h('div.rail'); this.head = h('header'); this.way = h('div'); this.line = h('div.doingnow'); this.peek = h('div.peek', { hidden: true }); this.eye = h('span.eye'); this.foot = h('div.foot1');
+    const app = chat.app; Object.assign(this, { chat, app, row }); this.rail = h('div.rail'); this.head = h('header'); this.way = h('div'); this.line = h('div.doingnow'); this.peek = h('div.peek', { hidden: true }); this.eye = h('span.peep'); this.foot = h('div.foot1');
     this.box = h('div.tk', { role: 'button', tabIndex: 0, onclick: e => { if (!e.target.closest('button,a')) this.go(); }, onkeydown: e => { if (e.key === 'Enter' && e.target === this.box) this.go(); } }, this.head, this.way, this.line, this.peek, this.foot); row.replaceChildren(this.rail, h('div.cell', this.box));
   }
   go() { const x = this.x; if (!x.job) this.app.task(x.on); else if (x.report) this.app.report(x.report); else this.app.live(x.by); }

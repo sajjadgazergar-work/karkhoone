@@ -27,7 +27,7 @@ export function reads(text, app) {
 /** What the user could plausibly say next. The lead's own offers come first; the rest follows from what is true now. */
 export function ideas(v, { next = [], text = '', busy }) {
   if (v.lead.rescue || v.asks.some(a => !a.answeredAt)) return []; const out = next.slice(0, 3).map(n => ({ label: n.label, text: n.text, send: true, own: true })), tasks = Object.values(v.tasks), left = tasks.filter(t => t.status === 'todo').length, put = (label, send = true, text = label) => out.length < 3 && out.push({ label, text, send }); if (out.length && busy) return out; if (busy) return [];
-  if (v.paused) { put('چرا نگه داشتیم؟ الان کجاییم؟'); return out; } if (tasks.some(t => t.alone)) put('چرا کار وایساده؟'); if (!tasks.length) { put('خودت تصمیم بگیر و شروع کن'); put('اول یه نسخهٔ خیلی ساده بساز'); return out; }
+  if (v.paused) { put('چرا نگه داشتیم؟ الان کجاییم؟'); return out; } const lone = tasks.find(t => t.alone); if (lone) put(v.team.some(m => m.busy) ? `چرا «${lone.title}» وایساده؟` : 'چرا کار وایساده؟'); if (!tasks.length) { put('خودت تصمیم بگیر و شروع کن'); put('اول یه نسخهٔ خیلی ساده بساز'); return out; }
   const tail = text.trim().split('\n').filter(Boolean).at(-1) || ''; if (!out.length && /[؟?]\s*$/.test(tail)) { if (/(کنم|بذارم|بفرستم|بسازم|برم|بیارم|بشه|باشه|موافقی|خوبه)\s*[؟?]\s*$/.test(tail)) { put('آره، انجامش بده'); put('نه، فعلاً نه'); } put('خودت تصمیم بگیر'); return out; }
   const last = v.timeline.findLast(e => e.k === 'done'), fresh = last && Date.now() - last.at < 20 * 60_000 && v.live; if (fresh) put('امتحانش کردم، خوبه'); put('یه ایراد دیدم: ', false); if (left && !v.team.some(m => m.busy)) put('برو سراغ بعدی'); if (!left && tasks.every(t => ['done', 'dropped'].includes(t.status))) put('بریم سراغ خط پایان'); put('یه چیز تازه می‌خوام: ', false); return out;
 }
@@ -59,7 +59,7 @@ export const CARDS = {
 };
 /** A card of the page: one kind, drawn again whenever its facts change. */
 export function pageCard(kind, app) {
-  const c = CARDS[kind], body = h('div.body'), acts = h('div.acts'), el = h('div', { class: `page p-${kind}` }, h('header', icon('spark', 15), h('b', c.title), h('small', 'از روی مدرک‌ها، بدونِ خرجِ سهمیه'), h('button.quiet', { type: 'button', 'aria-label': 'ببند', onclick: () => app.chat.card(null) }, icon('x', 15))), body, acts);
+  const c = CARDS[kind], body = h('div.cbody'), acts = h('div.acts'), el = h('div', { class: `page p-${kind}` }, h('header', icon('spark', 15), h('b', c.title), h('small', 'از روی مدرک‌ها، بدونِ خرجِ سهمیه'), h('button.quiet', { type: 'button', 'aria-label': 'ببند', onclick: () => app.chat.card(null) }, icon('x', 15))), body, acts);
   return { el, kind, sync() { const v = app.v; if (!v) return; part(body, c.key(v, app.now), () => c.draw(v, app.now, app)); part(acts, [!!v.live], () => c.acts(v, app)); } };
 }
 

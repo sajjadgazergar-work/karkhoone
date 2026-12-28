@@ -42,6 +42,10 @@ test('steps of Claude, Codex and Gemini look the same afterwards', () => {
   assert.deepEqual([s('dynamic_tool', { toolName: 'Read', input: { file_path: '/w/a.js', offset: 5 }, output: '     5\tlet a\n     6\tlet b' }).code[0], s('dynamic_tool', { toolName: 'view_image', input: { path: '/t/a.png' } }).k, s('dynamic_tool', { toolName: 'mcp__t3-code__preview_resize', input: { width: 390, height: 844 }, output: {} }).w, s('dynamic_tool', { toolName: 't3-code.preview_open', input: { url: 'http://localhost:1/cart' }, output: { title: 'Cart' } }).what], [[' ', 5, 'let a'], 'pic', 390, 'open']);
   assert.equal(s('assistant_message', { text: 'half', streaming: true }, 'running').live, true); assert.equal(s('dynamic_tool', { toolName: 'ToolSearch', input: {} }), null); assert.equal(Eyes.step({ id: 'x', n: 1, type: 'reasoning', status: 'completed', up: iso(), p: '{broken' }), null);
 });
+test('a command that names a file keeps what it printed, wherever that file is', async () => {
+  const { shape } = await import('../lib/work.mjs'), s = (input, out = 'ℹ pass 3\nℹ fail 0') => shape('shop', Eyes.step({ id: 'x', run: 'r', n: 1, type: 'command_execution', status: 'completed', up: iso(), p: JSON.stringify({ input, output: out, exitCode: 0 }) }), [repo]);
+  for (const cmd of [`cat ${repo}/cart.js`, 'cat /elsewhere/notes.md', 'cat cart.js', 'npm test']) assert.match(s(cmd).out, /pass 3/, cmd); assert.deepEqual([s(`cat ${repo}/cart.js`).file, s('cat /elsewhere/notes.md').file], ['cart.js', 'notes.md']);
+});
 test('the files are counted without touching the user\'s repository', async () => {
   S.create({ id: 'count', title: 'count', path: repo, origin: 'existing', mode: 'continue' }); const { save, measure } = await import('../lib/saves.mjs'), a = save('count', 'before'), before = git('count-objects'), status = git('status', '--porcelain'), d = new Disk(repo, path.join(tmp, 'room')), look = () => d.look(D.refOf('count', a.id));
   const r0 = await look(); assert.deepEqual([r0.add, r0.del, r0.files, r0.first], [0, 0, 0, true]); assert.equal(await look(), null); // loose.txt was there before: it counts for nothing
