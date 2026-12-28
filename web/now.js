@@ -18,6 +18,8 @@ export class Now {
   step(id) { const s = this.seats[id]; if (!s?.steps.length) return null; return s.steps.findLast(x => !x.end && x.k !== 'think') || s.steps.findLast(x => !['think', 'say', 'tidy'].includes(x.k)) || s.steps.at(-1); }
   /** What they do at this moment: the step under way, or thinking about the next one. */
   act(id) { const s = this.seats[id], l = s?.steps.at(-1); if (!s?.going) return null; if (!l) return 'think'; if (!l.end) return kind(l); return this.time() - l.end < (l.k === 'write' ? 6000 : 2500) ? kind(l) : 'think'; }
+  /** The same for the hands of a figure, a little finer, and since when: { k, since } */
+  pose(id) { const s = this.seats[id], l = s?.steps.at(-1); if (!s?.going) return null; if (!l) return { k: 'think', since: 0 }; const on = !l.end || this.time() - l.end < (l.k === 'write' ? 6000 : 2500); return { k: on ? hand(l) : 'think', since: (on ? l.at : l.end) - this.skew }; }
   quiet(id) { const s = this.seats[id]; return s?.steps.length ? this.time() - Math.max(...s.steps.slice(-3).map(x => x.end || (x.live ? this.time() : x.at))) : 0; }
   busy(id) { return !!this.seats[id]?.going; }
   /** Lines per minute, the last `n` minutes, oldest first: [lines, steps]. */
@@ -26,6 +28,8 @@ export class Now {
 }
 /** Seven ways of being busy, for the characters and the lamps. */
 export const kind = s => ({ write: 'write', edit: 'write', files: 'write', git: 'write', db: 'run', test: 'test', gate: 'test', check: 'test', build: 'run', install: 'run', serve: 'run', script: 'run', run: 'run', net: 'run', wait: 'run', tool: 'run', read: 'read', find: 'read', diff: 'read', web: 'read', see: 'see', pic: 'see', prove: 'say', verdict: 'say', say: 'say', hand: 'say', board: 'say', stop: 'think' }[s.k] || 'think');
+/** What the hands do with it: searching takes a magnifier, notes take a clipboard. */
+const hand = s => ({ find: 'find', check: 'find', web: 'find', board: 'note', hand: 'note', prove: 'note' }[s.k] || kind(s));
 export const TINT = { write: 'ok', test: 'violet', run: 'gemini', read: 'dim', see: 'codex', say: 'claude', think: 'line2' };
 export const SIGN = { write: 'pen', edit: 'pen', test: 'flask', gate: 'flask', check: 'check', build: 'box', install: 'box', serve: 'play', db: 'db', git: 'save', diff: 'diff', find: 'search', read: 'doc', script: 'term', run: 'term', net: 'term', wait: 'clock', files: 'card', see: 'hand', pic: 'photo', web: 'globe', prove: 'check', verdict: 'stamp', say: 'chat', think: 'dots', hand: 'send', board: 'list', stop: 'x', tidy: 'spark', tool: 'plug' };
 

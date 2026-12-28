@@ -1,5 +1,6 @@
 // The proof: what is being written, run and looked at, while it happens. Every picture and every number here comes from a real step or from the files.
 import { face } from './cast.js';
+import { bare } from './md.js';
 import { SIGN, TINT, folded, heap, kind, line, pathOf, tell, wide } from './now.js';
 import { place } from './places.js';
 import { ago, clamp, clock, fa, g, h, icon, lat, part, since, span } from './util.js';
@@ -29,7 +30,7 @@ export class Screen {
   }
   draw(s, live, rows, past) {
     if (Array.isArray(s.code) && s.code.length) return ['code', this.code(s, live, rows)]; if (s.pic) return ['pic', this.pic(s)];
-    if (s.k === 'prove' || s.k === 'verdict') return ['word', h('div.big', { class: `big ${s.yes ? 'yes' : 'no'}`, dir: 'rtl' }, icon(s.yes ? 'check' : 'x', this.small ? 26 : 40), h('b', tell(s, this.given(), { now: false }).t), s.why && h('p', s.why))]; if (s.k === 'say') return ['word', h('p.told', { dir: 'auto' }, s.text || '…')];
+    if (s.k === 'prove' || s.k === 'verdict') return ['word', h('div.big', { class: `big ${s.yes ? 'yes' : 'no'}`, dir: 'rtl' }, icon(s.yes ? 'check' : 'x', this.small ? 26 : 40), h('b', tell(s, this.given(), { now: false }).t), s.why && h('p', s.why))]; if (s.k === 'say') return ['word', h('p.told', { dir: 'auto' }, this.small ? bare(s.text || '…').replace(/^#+\s*/gm, '').replace(/\s+/g, ' ') : s.text?.trim() || '…')];
     if (SHELL.has(s.k) || s.cmd) return ['term', this.term(s, rows, past)]; const x = tell(s, this.given()); return ['word', h('div.big', { dir: 'rtl' }, icon(SIGN[s.k] || 'dots', this.small ? 24 : 34), h('b', x.at || x.t), h('p', { dir: 'auto' }, x.base || x.also || (s.url ? pathOf(s.url) : '')))];
   }
   code(s, live, rows) {

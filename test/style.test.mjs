@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web'), file = f => fs.readFileSync(path.join(WEB, f), 'utf8'), WORD = /^[A-Za-z][\w-]*$/;
 /** Who draws what, and in which sheet its looks are written. */
-const PARTS = { chat: ['md.js', 'chat.js', 'smart.js', 'rows.js', 'compose.js', 'asks.js', 'signs.js', 'ticket.js'], live: ['live.js'], hall: ['stage.js', 'cast.js', 'scenery.js', 'truck.js'], app: ['app.js', 'sheets.js', 'dock.js', 'bank.js'] };
+const PARTS = { chat: ['md.js', 'chat.js', 'smart.js', 'rows.js', 'compose.js', 'asks.js', 'signs.js', 'ticket.js'], live: ['live.js'], hall: ['stage.js', 'mate.js', 'cast.js', 'scenery.js', 'truck.js'], app: ['app.js', 'sheets.js', 'dock.js', 'bank.js'] };
 /** Written once on purpose, for everybody: buttons, small print, a step's sign, a face, plus and minus lines, a member's written words, the socket of a company, "nothing here yet". */
 const SHARED = new Set(['btn', 'main', 'quiet', 'small', 'link', 'dim', 'ico', 'face', 'sig', 'pm', 'scr', 'tick', 'cat', 'w', 'words', 'plus', 'holes', 'nothing', 'ok', 'bad']);
 
@@ -34,6 +34,6 @@ const reaches = (sel, mine) => { const steps = cut(sel, /[\s>+~]/).filter(x => !
 
 test('one name, one thing: no style reaches into two parts of the page unless it is meant for both', () => {
   const drawn = Object.entries(PARTS).map(([part, files]) => { const mine = made(files); assert.ok(mine.size > 20, `${part}: only ${mine.size} classes found`); return mine; }), found = [];
-  for (const sheet of Object.keys(PARTS)) for (const sel of new Set(selectors(file(`${sheet}.css`)))) { const hit = drawn.filter(mine => reaches(sel, mine)); if (hit.length > 1) found.push(`${sheet}.css «${sel}» fits what ${hit.map(mine => [...new Set([...sel.matchAll(/\.([A-Za-z][\w-]*)/g)].map(m => mine.get(m[1])).filter(Boolean))].join('+')).join(' and ')} draw`); }
+  for (const sheet of [...Object.keys(PARTS), 'cast']) for (const sel of new Set(selectors(file(`${sheet}.css`)))) { const hit = drawn.filter(mine => reaches(sel, mine)); if (hit.length > 1) found.push(`${sheet}.css «${sel}» fits what ${hit.map(mine => [...new Set([...sel.matchAll(/\.([A-Za-z][\w-]*)/g)].map(m => mine.get(m[1])).filter(Boolean))].join('+')).join(' and ')} draw`); }
   assert.deepEqual(found, []);
 });
