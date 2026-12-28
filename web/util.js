@@ -29,6 +29,8 @@ export function span(ms) { const s = Math.max(0, Math.round(ms / 1000)); if (s <
 /** A clock that fits on a name plate: ۳:۰۷ */
 export const ticks = ms => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), two = n => String(n).padStart(2, '0'); return fa(m < 60 ? `${m}:${two(s % 60)}` : `${Math.floor(m / 60)}:${two(m % 60)}:${two(s % 60)}`); };
 export const ago = (t, now = Date.now()) => { const d = now - t; return d < 45_000 ? 'همین الان' : d < 7 * 864e5 ? `${span(d)} پیش` : new Intl.DateTimeFormat('fa-IR', { month: 'long', day: 'numeric' }).format(t); };
+/** «۲۳ ثانیه», kept running by the page. While it counts seconds its digits all take the same room, so the words beside it stand still. */
+export const ticking = ms => ms < 6e4, since = (t, now = Date.now()) => h('time', { 'data-since': t, class: ticking(now - t) ? 'ticks' : null }, span(now - t));
 export function until(t, now = Date.now()) { const d = Date.parse(t) - now; return d <= 0 ? 'همین حالا پر می‌شه' : `${span(d)} دیگه پر می‌شه`; }
 /** Re-draw a part only when its data changed, so typing, focus and scroll survive live updates. */
 export function part(el, data, draw) { const k = JSON.stringify(data); if (el._k === k) return false; el._k = k; el.replaceChildren(...[draw(data)].flat(9).filter(Boolean)); return true; }
