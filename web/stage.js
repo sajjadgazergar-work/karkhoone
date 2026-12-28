@@ -179,7 +179,7 @@ export class Stage {
   scan(t) { $('.scan', this.gateFront)?.setAttribute('transform', `translate(0 ${(32 - Math.cos(t * Math.PI * 4) * 28).toFixed(1)})`); }
   /** The display on the tunnel shows the real count of the last test anybody ran. */
   get running() { return !!(this.piece || this.scanning); }
-  lamp() { const f = this.gateFront, c = $('.count', f), ok = this.verdict, s = this.score, none = ok === null || ok === undefined; if (!c) return; f.dataset.lamp = this.running ? 'busy' : none ? '' : ok ? 'ok' : 'bad'; c.textContent = this.running ? 'تست…' : none ? 'آماده' : s ? s.fail ? `${fa(s.fail)} خطا` : `${fa(s.pass)} از ${fa(s.pass)}` : ok ? 'قبول' : 'خطا'; }
+  lamp() { const f = this.gateFront, c = $('.count', f), ok = this.verdict, s = this.score, none = ok === null || ok === undefined; if (!c) return; f.dataset.lamp = this.running ? 'busy' : none ? '' : ok ? 'ok' : 'bad'; c.textContent = this.running ? 'تست...' : none ? 'آماده' : s ? s.fail ? `${fa(s.fail)} خطا` : `${fa(s.pass)} از ${fa(s.pass)}` : ok ? 'قبول' : 'خطا'; }
   fly2(from, to, colour = 'ink') {
     const a = this.mates.get(from), b = this.mates.get(to); if (!a || !b || this.calm) return Promise.resolve(); const e = g('path', { class: 'plane', d: 'M-11 0L11-8 4 8 0 2ZM0 2L11-8' }, this.fly); e.style.setProperty('--c', `var(--${colour})`);
     const p0 = [a.x, a.y - 58 * a.k], p2 = [b.x, b.y - 58 * b.k], p1 = [(p0[0] + p2[0]) / 2, Math.min(p0[1], p2[1]) - 60]; let old = p0; a.hop();

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { ownerOf } from '../lib/door.mjs';
 import { isNotice, opensAt, trouble } from '../lib/trouble.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'karkhoone-door-')), PORT = 20000 + Math.floor(Math.random() * 20000), LIVE = 41000 + Math.floor(Math.random() * 200) * 100; let server, S;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'karkhoone-door-')), PORT = 10000 + Math.floor(Math.random() * 10000), LIVE = 20000 + Math.floor(Math.random() * 120) * 100; let server, S;
 const ask = (url, { method = 'GET', headers = {}, body, port = PORT } = {}) => new Promise((ok, no) => { const r = http.request({ host: '127.0.0.1', port, path: url, method, headers: { host: `localhost:${port}`, ...headers } }, res => { let t = ''; res.on('data', d => { t += d; }); res.on('end', () => ok({ code: res.statusCode, text: t, headers: res.headers })); }); r.on('error', no); r.end(body); });
 const post = (url, body, headers = {}) => ask(url, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-karkhoone': '1', ...headers } });
 
