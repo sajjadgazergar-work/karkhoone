@@ -11,6 +11,7 @@ import { live, lives, power as strips, wiring } from './lib/live.mjs';
 import { hostOf, ownerOf, sameOrigin } from './lib/door.mjs';
 import { byCompany } from './lib/power.mjs';
 import { Runner, taken } from './lib/runner.mjs';
+import { made, pages as changesOf, whole } from './lib/disk.mjs';
 import { git, restore, save } from './lib/saves.mjs';
 import { DATA, ROOT, Refuse, act, change, changeSettings, create, dirOf, heard, ids, power, read, readJson, settings, writeJson } from './lib/state.mjs';
 import { trouble } from './lib/trouble.mjs';
@@ -44,6 +45,9 @@ Object.assign(wiring, { all: () => accounts.at && !accounts.t3 ? accounts : unde
 const pages = new Set(); const wait = new Map();
 function push(id) { if (wait.has(id)) return; wait.set(id, setTimeout(() => { wait.delete(id); for (const p of pages) try { if (p.id === id) p.send('view', live(id, push).view()); p.send('glance', ids().map(i => live(i, push).glance())); } catch (e) { if (!(e instanceof Refuse)) console.error(e); } }, 120)); }
 function watch(id) { const dir = dirOf(id); try { fs.watch(dir, (_, f) => { if (f === 'state.json') push(id); }); } catch {} }
+/* what is being done this very moment goes out on its own light line, a few times a second */
+async function beat(id, seen) { const l = live(id, push); if (l.beating || !seen.length && Date.now() - (l.beatAt || 0) < 5000) return; l.beating = true; l.beatAt = Date.now(); try { await l.beat(seen.length > 0); for (const p of seen) if (p.v !== l.work.v) { const d = l.work.since(p.v || 0); p.v = d.v; p.send('work', d); } } catch (e) { if (!(e instanceof Refuse)) console.error(e.message); } finally { l.beating = false; } }
+setInterval(() => { const on = [...pages]; for (const id of ids()) { const l = live(id, push), seen = on.filter(p => p.id === id && p.ready); if (seen.length || l.memo.thinkingAt || Object.keys(l.memo.kids).length) beat(id, seen); } }, 250).unref?.();
 const watched = new Set(); const watchAll = () => { for (const id of ids()) if (!watched.has(id)) { watched.add(id); watch(id); } };
 setInterval(() => { watchAll(); if (pages.size || [...lives.values()].some(l => l.memo.thinkingAt || Object.keys(l.memo.kids).length)) refill(); for (const id of ids()) { const l = live(id, push); l.watchers = [...pages].filter(p => p.id === id).length; if (l.watchers || Object.keys(l.memo.kids).length) runner.look(id); l.tick(); } }, 500).unref?.();
 setInterval(() => { runner.tidy(); runner.shelves(); }, 60_000).unref();
@@ -76,6 +80,7 @@ const does = {
   async say(id, b) {
     const text = String(b.text || '').trim().slice(0, 12_000), l = live(id, push), pics = (b.images || []).slice(0, 4).map(i => photo(id, i)); if (!text && !pics.length) throw new Refuse('چیزی ننوشتی.');
     const machine = pics.map(p => `The user attached a picture: ${path.join(dirOf(id), 'files', p)}`); if (pics.length) change(id, 'user', (s, emit) => emit('photo', { files: pics }));
+    const at = b.at && typeof b.at === 'object' ? b.at : {}, seen = at.task && read(id).tasks[at.task]; if (seen) machine.push(`On the page the user has the card of ${seen.id} «${seen.title}» open, so "this" may mean that piece.`); else if (at.result) machine.push('On the page the user is looking at the running result right now, so "this" may mean something they see there.');
     if (b.ask) { const q = act(id, 'answer', { ask: b.ask, text: text || '(عکس)', option: b.option }, 'user'); machine.push(`This answers ${q.id}: «${q.q}»${q.kind === 'approval' ? ' (approval)' : ''}`); } await l.tell(text || 'این عکس رو ببین.', { machine });
   },
   async team(id, b) { if (!TEAM.has(b.op)) throw new Refuse('؟'); act(id, b.op, b, 'user'); const l = live(id, push); l.due = 0; },
@@ -90,6 +95,15 @@ const does = {
   async restore(id, b) { const r = restore(id, b.save), s = read(id); if (s.leader.thread) await live(id, push).tell('', { machine: [`The user went back to save ${b.save} on the page. The files are as they were then; what was there before is saved as ${r.safety}. Run \`factory\`, look at what this means for the road, correct the board if needed, and tell the user in two lines.`], show: '' }).catch(() => {}); return r; },
   async leave(id) { if (Object.keys(live(id, push).memo.kids).length) throw new Refuse('هنوز یکی داره کار می‌کنه. اول نگه‌ش دار.'); await runner.stop(id, true); fs.mkdirSync(path.join(DATA, 'archive'), { recursive: true }); fs.renameSync(dirOf(id), path.join(DATA, 'archive', `${id}-${Date.now()}`)); lives.delete(id); watched.delete(id); },
 };
+/** The proof behind a piece, asked for when somebody opens it. */
+const looks = {
+  replay: (id, q) => live(id, push).work.replay(String(q.get('on') || '')).then(list => ({ list })), step: (id, q) => live(id, push).work.detail(q.get('thread'), q.get('n')), tree: async id => ({ files: await whole(read(id).path).catch(() => []) }),
+  /** What a piece changed, file by file. While somebody still works on it, the folder as it is now counts. */
+  async made(id, q) {
+    const s = read(id), t = s.tasks[q.get('t')], file = q.get('file') || undefined; if (!t?.base) return null; if (t.status !== 'done') return live(id, push).work.changes(t.id, file); const to = t.after || s.saves.find(x => x.at >= t.doneAt - 5000)?.id; if (!to) return null;
+    return file ? { files: await changesOf(s.path, id, t.base, to, file) } : { ...await made(s.path, id, t.base, to), t: t.id };
+  },
+};
 const build = String(Math.max(...['web', 'lib'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).map(f => fs.statSync(path.join(ROOT, d, f)).mtimeMs)))), boot = () => ({ build, projects: ids().map(i => live(i, push).glance()).sort((a, b) => b.changedAt - a.changedAt), power: strips(), held: settings().held, several: !!settings().several, rules: settings().rules, auto: settings().auto || {}, t3: accounts.t3, catalog: { VENDORS, MODELS: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { ...m, levels: levelsOf(k) }])), ROLES, LEVELS, SEATS, PRESETS: Object.fromEntries(Object.entries(PRESETS).map(([k, p]) => [k, { name: p.name, plain: p.plain, team: p.team(settings().accounts) }])) } });
 
 async function api(req, res, url) {
@@ -100,8 +114,9 @@ async function api(req, res, url) {
     if (parts[0] === 'folders') return give(200, (await folders(ROOTS)).filter(f => f.path !== ROOT).map(f => ({ ...f, id: known(f.path)?.id || null })));
     if (parts[0] === 'stream') {
       const id = url.searchParams.get('p'); if (id) read(id); res.writeHead(200, { ...RULES, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write('retry: 1500\n\n');
-      const page = { id, res, send: (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`) }; pages.add(page); req.on('close', () => pages.delete(page)); if (id) { const l = live(id, push); l.watchers = 1; l.due = Math.min(l.due, Date.now()); page.send('view', l.view()); } page.send('glance', ids().map(i => live(i, push).glance())); return;
+      const page = { id, res, send: (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`) }; pages.add(page); req.on('close', () => pages.delete(page)); if (id) { const l = live(id, push); l.watchers = 1; l.due = Math.min(l.due, Date.now()); await l.peek().catch(() => {}); page.send('view', l.view()); page.ready = true; beat(id, [page]); } page.send('glance', ids().map(i => live(i, push).glance())); return;
     }
+    if (parts[0] === 'p' && looks[parts[2]]) { read(parts[1]); const r = await looks[parts[2]](parts[1], url.searchParams); return r ? give(200, r) : give(404, { error: 'مدرکی از این پیدا نشد.' }); }
     return give(404, { error: 'پیدا نشد.' });
   }
   if (req.method !== 'POST' || req.headers['x-karkhoone'] !== '1' || !/^application\/json/.test(req.headers['content-type'] || '')) return give(403, { error: 'این درخواست از صفحهٔ کارخونه نیومده.' });

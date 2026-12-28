@@ -8,7 +8,7 @@ import * as T3 from '../lib/t3.mjs';
 import { BUSY_ADVICE, MODELS, PRESETS, ROLES, VENDORS, levelsOf } from '../lib/catalog.mjs';
 import { againBrief, buildBrief, call, checkBrief, sendBrief } from '../lib/briefs.mjs';
 import { balance, byCompany } from '../lib/power.mjs';
-import { commit, diff, git, isGit, save } from '../lib/saves.mjs';
+import { commit, diff, git, isGit, measure, save } from '../lib/saves.mjs';
 import { DATA, ROOT, Refuse, accountsNow, act, board, change, gapsOf, handle, heard, hour, ids, isOver, lastRun, member, nowMilestone, power, read, readJson, settings, stash, vendorOf } from '../lib/state.mjs';
 
 const HELP = `factory [--project id] <command>       (no command: where things stand and what is due next)
@@ -26,7 +26,9 @@ const HELP = `factory [--project id] <command>       (no command: where things s
  verdict t1            --pass|--fail --as m --note "…"
  release t1            put a cancelled piece back on the shelf (not a failure)
  back t1 --why "…"     done t1 --say "…" [--gap "…"]     block|unblock|drop t1 [--why "…"]     diff t1
- ask "question"        --why "…" --option "label | hint" (2 to 4) --best n [--kind approval --risk publish|spend|delete|contact|access]
+ ask "question"        --why "…" --option "label | hint | picture.png" (2 to 4; hint and picture are optional) --best n
+                       [--kind approval --risk publish|spend|delete|contact|access]
+ places                JSON on stdin: {"store-front":"ویترین فروشگاه","src/pages/checkout.jsx":"صفحهٔ پرداخت"}: plain names the page uses for folders and files
  withdraw q1
  live                  what the user opens and tries on the page; the factory keeps it on:
                        live <folder with index.html> | live --run "npm run dev -- --port {port}" | live https://…   [--path /admin]
@@ -88,6 +90,7 @@ function due(s) {
   for (const j of s.jobs) if (j.endedAt && Date.now() - j.endedAt < 36e5 && lastRun(s, j.id)?.cut) out.push(`${j.id} «${j.title}»: ${j.member} was cut off because the account ran out. \`factory again ${j.id}\`.`);
   if (!s.card.goal) out.push(s.origin === 'new' ? 'No card yet: understand the idea, ask what only they can decide, then `card` and `plan`.' : 'No card yet: read the project, run it, then `card`.');
   else if (!all.length) out.push('No road yet: `plan`.');
+  if (s.card.goal && !Object.keys(s.places || {}).length) out.push('The page shows which file is being written, but the user cannot read paths. Give the main folders and files plain names: `factory places` (JSON on stdin; see `factory help`).');
   if (!all.some(t => t.status === 'building' && !t.apart)) { const m = nowMilestone(s), next = m?.tasks.map(id => s.tasks[id]).find(t => t.status === 'todo'); if (next) out.push(`Next on the shelf: ${next.id} «${next.title}»${next.tries ? ` (came back ${next.tries}×: ${next.fails.at(-1).why})` : ''}. Hand it over with \`start ${next.id} --by …\`.`); }
   if (!s.live && all.some(t => t.status === 'done' || t.gate?.ok)) out.push('The user cannot open the result yet. `factory live <folder with index.html>` or `factory live --run "…"` puts it on the page: do it now, also while the checker is still at it. Skip this only when there is nothing to open.');
   if (all.length && all.every(isOver)) out.push('Everything on the road is delivered. Walk the finish line (`finish`) or ask what comes next.');
@@ -132,7 +135,7 @@ const commands = {
   async start() {
     const notes = stdin(); await look(); const t0 = read(id).tasks[one]; if (!notes && t0 && t0.size !== 'small') throw new Refuse('Write the brief on stdin: what the user said, what exists, what must stay as it is, what is out of scope.');
     run('start', { task: one, by: flag.by, apart: flag.apart, anyway: flag.anyway, account: flag.account });
-    const base = autosave(`قبل از «${t0.title}»`); if (base) act(id, 'mark', { task: one, base });
+    const base = autosave(`قبل از «${t0.title}»`); if (base) act(id, 'mark', { task: one, base, from: base });
     const s = read(id), t = s.tasks[one], m = member(s, t.by); return handover(s, m, t.id, { title: `${t.id} · ${t.title}`, kind: 'implementation', file: buildBrief(s, t, [notes, flag.anyway && `What is different this time: ${flag.anyway}`].filter(Boolean).join('\n\n')), apart: t.apart }) + busy(s);
   },
   async check() { const notes = stdin(); await look(); const extra = run('check', { task: one, by: flag.by, account: flag.account }), s = read(id), t = s.tasks[one], m = member(s, t.checker); return `${extra ? extra + '\n' : ''}${handover(s, m, t.id, { title: `${t.id} · ${t.title}`, kind: 'review', file: checkBrief(s, t, m, notes) })}`; },
@@ -152,9 +155,10 @@ const commands = {
   criterion: () => { if (!flag.ok && !flag.no) throw new Refuse('Say --ok or --no.'); return run('criterion', { task: one, n: Number(two), ok: !!flag.ok, note: flag.note, file: proof(), as: flag.as }); },
   verdict: () => { if (!flag.pass && !flag.fail) throw new Refuse('Say --pass or --fail.'); return run('verdict', { task: one, pass: !!flag.pass, note: flag.note, as: flag.as }); },
   back: () => run('back', { task: one, why: flag.why }), block: () => run('block', { task: one, why: flag.why }), unblock: () => run('unblock', { task: one }), release: () => run('release', { task: one }), drop: () => run('drop', { task: one, why: flag.why }),
-  done() { const text = run('done', { task: one, say: flag.say, gap: flag.gap }), s = read(id), t = s.tasks[one]; let hash = null; try { hash = commit(id, `${t.title}\n\n${t.say}\nPiece: ${t.id}`); } catch (e) { console.error(`(not committed: ${e.message.split('\n')[0]})`); } autosave(`بعد از «${t.title}»`); return `${text}${hash ? `\nCommitted as ${hash}.` : ''}`; },
+  done() { const text = run('done', { task: one, say: flag.say, gap: flag.gap }), s = read(id), t = s.tasks[one]; let hash = null; try { hash = commit(id, `${t.title}\n\n${t.say}\nPiece: ${t.id}`); } catch (e) { console.error(`(not committed: ${e.message.split('\n')[0]})`); } const after = autosave(`بعد از «${t.title}»`); if (after && t.base) try { act(id, 'mark', { task: one, after, made: measure(id, t.base, after) }); } catch {} return `${text}${hash ? `\nCommitted as ${hash}.` : ''}`; },
   diff() { const s = read(id), t = s.tasks[one] || die(`No piece "${one}".`); if (!t.base) return 'There is no save point from before this piece; use git diff in the project.'; const [stat, body] = diff(id, t.base); return `${stat}\n\n${body.length > 160_000 ? body.slice(0, 160_000) + '\n… cut here; use git diff for single files' : body}`; },
-  ask: () => run('ask', { q: one, why: flag.why, options: flag.option, best: flag.best, kind: flag.kind, risk: flag.risk, task: flag.task }), withdraw: () => run('withdraw', { ask: one }),
+  places: () => run('places', { names: input() }),
+  ask: () => run('ask', { q: one, why: flag.why, options: flag.option?.map(o => { const p = String(o).split('|'), f = p.at(-1).trim(); return p.length > 1 && /\.(png|jpe?g|webp|gif)$/i.test(f) ? [...p.slice(0, -1), ` files:${stash(id, f)}`].join('|') : o; }), best: flag.best, kind: flag.kind, risk: flag.risk, task: flag.task }), withdraw: () => run('withdraw', { ask: one }),
   show: () => /^https?:/.test(one || '') ? run('show', { url: one, say: flag.say, task: flag.task }) : run('show', { file: stash(id, one || die('Which file?')), say: flag.say, task: flag.task }),
   async live() {
     if (one || flag.run) run('live', { url: one, run: flag.run, path: flag.path }); else if (!read(id).live) throw new Refuse('Nothing to open yet. `factory help` shows the three ways to use `live`.');
