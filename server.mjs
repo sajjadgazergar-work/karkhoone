@@ -11,7 +11,7 @@ import { live, lives, power as strips, wiring } from './lib/live.mjs';
 import { hostOf, ownerOf, sameOrigin } from './lib/door.mjs';
 import { byCompany } from './lib/power.mjs';
 import { Runner, taken } from './lib/runner.mjs';
-import { made, pages as changesOf, whole } from './lib/disk.mjs';
+import { whole } from './lib/disk.mjs';
 import { git, restore, save } from './lib/saves.mjs';
 import { DATA, ROOT, Refuse, act, change, changeSettings, create, dirOf, heard, ids, power, read, readJson, settings, writeJson } from './lib/state.mjs';
 import { trouble } from './lib/trouble.mjs';
@@ -99,11 +99,8 @@ const does = {
 /** The proof behind a piece, asked for when somebody opens it. */
 const looks = {
   replay: (id, q) => live(id, push).work.replay(String(q.get('on') || '')).then(list => ({ list })), step: (id, q) => live(id, push).work.detail(q.get('thread'), q.get('n')), tree: async id => ({ files: await whole(read(id).path).catch(() => []) }),
-  /** What a piece changed, file by file. While somebody still works on it, the folder as it is now counts. */
-  async made(id, q) {
-    const s = read(id), t = s.tasks[q.get('t')], file = q.get('file') || undefined; if (!t?.base) return null; if (t.status !== 'done') return live(id, push).work.changes(t.id, file); const to = t.after || s.saves.find(x => x.at >= t.doneAt - 5000)?.id; if (!to) return null;
-    return file ? { files: await changesOf(s.path, id, t.base, to, file) } : { ...await made(s.path, id, t.base, to), t: t.id };
-  },
+  /** What a piece changed, file by file, or one file line by line. */
+  made: (id, q) => live(id, push).work.changes(q.get('t'), q.get('file') || undefined),
 };
 const build = String(Math.max(...['web', 'lib'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).map(f => fs.statSync(path.join(ROOT, d, f)).mtimeMs)))), boot = () => ({ build, projects: ids().map(i => live(i, push).glance()).sort((a, b) => b.changedAt - a.changedAt), power: strips(), held: settings().held, several: !!settings().several, rules: settings().rules, auto: settings().auto || {}, t3: accounts.t3, catalog: { VENDORS, MODELS: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { ...m, levels: levelsOf(k) }])), ROLES, LEVELS, SEATS, PRESETS: Object.fromEntries(Object.entries(PRESETS).map(([k, p]) => [k, { name: p.name, plain: p.plain, team: p.team(settings().accounts) }])) } });
 
