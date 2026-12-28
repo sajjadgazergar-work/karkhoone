@@ -41,7 +41,7 @@ export class Screen {
     return [h('div.lines', old.map(p => h('div.ln.old', h('em', p.cmd ? '$' : '›'), h('code', p.cmd ? p.cmd.split('\n')[0] : `${p.k === 'write' ? 'write' : p.k === 'see' || p.k === 'pic' ? 'open' : 'read'} ${p.file || pathOf(p.url)}`), p.pass !== undefined ? h('b', { class: p.fail ? 'no' : 'yes' }, p.fail ? `${p.fail} ✗` : `${p.pass} ✓`) : p.add ? h('b.yes', `+${p.add}`) : null)), h('div.ln.cmd', { html: `<em>$</em><code>${esc((s.cmd || '').split('\n').slice(0, this.small ? 1 : 30).join('\n'))}</code>` }), out.map(l => h('div', { class: `ln ${/^\s*(✔|✓|√|ok\b|PASS|ℹ pass)/.test(l) ? 'a' : /^\s*(✖|✗|×|not ok|FAIL|Error|error)/.test(l) ? 'd' : ''}` }, h('em'), h('code', l))), !done && h('div.ln', h('em'), h('code', h('u.caret')))),
       score && h('div', { class: `score ${s.fail ? 'no' : 'yes'}`, dir: 'rtl' }, icon(s.fail ? 'x' : 'check', this.small ? 15 : 20), s.fail ? `${fa(s.fail)} تا از ${fa(s.pass + s.fail)} تا خطا داد` : `هر ${fa(s.pass)} تا درست بود`)];
   }
-  pic(s) { const x = tell(s, this.given(), { now: false }); return [h('img', { src: this.file(s.pic), alt: x.t, draggable: false }), this.small && h('div.side', { dir: 'rtl' }, h('b', s.k === 'pic' ? 'عکسی که خودش گرفته' : 'چیزی که الان می‌بینه'), s.url && h('p', { dir: 'ltr' }, pathOf(s.url)), s.w && h('p', wide(s.w)))]; }
+  pic(s) { const x = tell(s, this.given(), { now: false }); return [h('img', { src: this.file(s.pic), alt: x.t, draggable: false }), this.small && h('div.beside', { dir: 'rtl' }, h('b', s.k === 'pic' ? 'عکسی که خودش گرفته' : 'چیزی که الان می‌بینه'), s.url && h('p', { dir: 'ltr' }, pathOf(s.url)), s.w && h('p', wide(s.w)))]; }
 }
 
 /** Decides whom and what to show: somebody who does something worth seeing, long enough to be seen. */
@@ -58,7 +58,7 @@ export class Director {
 }
 
 /** What somebody does this second, for a line of text: { text, since, k, step } */
-export function doing(N, id, given) { const seat = N.seats[id]; if (!seat?.going) return null; const act = N.act(id), l = seat.steps.at(-1); if (act === 'think' || !l) { const quiet = N.quiet(id); return { k: 'think', text: quiet > 90_000 ? 'مدتیه داره فکر می‌کنه' : 'داره فکر می‌کنه', since: l?.end || seat.at }; } const x = tell(l, given); return { k: kind(l), step: l, text: [x.t, x.at].filter(Boolean).join(': '), base: x.base, also: x.also, since: l.at }; }
+export function doing(N, id, given) { const seat = N.seats[id]; if (!seat?.going) return null; const act = N.act(id), l = seat.steps.at(-1), told = l?.k === 'say' && l.end && /[\u0600-\u06ff]/.test(l.text || '') ? l.text.replace(/[*`#>]/g, '').replace(/\s+/g, ' ').trim() : ''; if (told && N.time() - l.end < 9000) return { k: 'say', step: l, text: `«${told.length > 96 ? `${told.slice(0, 96).replace(/\s\S*$/, '')}…` : told}»`, since: l.at }; if (act === 'think' || !l || l.k === 'say' && l.end) { const quiet = N.quiet(id); return { k: 'think', text: quiet > 90_000 ? 'مدتیه داره فکر می‌کنه' : 'داره فکر می‌کنه', since: l?.end || seat.at }; } const x = tell(l, given); return { k: kind(l), step: l, text: [x.t, x.at].filter(Boolean).join(': '), base: x.base, also: x.also, since: l.at }; }
 
 /** The big screen on the wall of the hall. */
 export class Board {

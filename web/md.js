@@ -93,7 +93,7 @@ export class Ink {
     } out.push(this.plain(s.slice(at))); return out.join('');
   }
   plain(s) { return s ? this.c.signs ? this.c.signs.mark(s, esc, this) : esc(s) : ''; }
-  code(t) { const go = this.c.signs?.fileOf(t); return go ? `<a class="sign file" role="button" tabindex="0" data-go="${esc(go)}" dir="ltr">${esc(t)}</a>` : `<code dir="ltr">${esc(t)}</code>`; }
+  code(t) { const go = this.c.signs?.fileOf(t); return go ? `<a class="sign of-file" role="button" tabindex="0" data-go="${esc(go)}" dir="ltr">${esc(t)}</a>` : `<code dir="ltr">${esc(t)}</code>`; }
   web(url, label, raw) { return `<a class="web" href="${esc(url)}" target="_blank" rel="noopener"${raw ? ' dir="ltr"' : ''}>${raw ? esc(label) : this.plain(label)}</a>`; }
   link(label, to) {
     if (/^say:/.test(to)) { this.c.next.push({ label: bare(label), text: to.slice(4).trim() || bare(label) }); return ''; } if (/^live:/.test(to)) return this.sign('result', label); if (/^do:/.test(to)) return this.sign(to.slice(3).trim(), label);

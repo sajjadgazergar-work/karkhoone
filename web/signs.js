@@ -27,9 +27,9 @@ export class Signs {
       all.push({ at: m.index, end, go, quoted, rank: RANK[kind] ?? 1, part: (text.slice(0, m.index).match(/[.!؟?؛\n]/g) || []).length });
     }
     const kept = all.filter(x => all.filter(y => y.part === x.part && (y.rank < x.rank || y.rank === x.rank && y.at < x.at)).length < (row ? 1 : 2) && (row || all.find(y => y.go === x.go) === x)); let out = '', at = 0;
-    for (const x of kept) { const name = text.slice(x.at, x.end).replace(/^«|»$/g, ''); c.used.add(x.go); if (row && x.rank === 0 && flat(name).length > row.words * .45) row.hit = x.go.slice(5); out += safe(text.slice(at, x.at)) + (x.quoted ? '«' : '') + this.sign(x.go, name, safe) + (x.quoted ? '»' : ''); at = x.end; } return out + safe(text.slice(at));
+    for (const x of kept) { const name = text.slice(x.at, x.end).replace(/^«|»$/g, ''); if (!x.quoted && text[x.at - 1] === '«' && text[x.end] === '»') { x.at--; x.end++; } /* a sign needs no quotation marks */ c.used.add(x.go); if (row && x.rank === 0 && flat(name).length > row.words * .45) row.hit = x.go.slice(5); out += safe(text.slice(at, x.at)) + this.sign(x.go, name, safe); at = x.end; } return out + safe(text.slice(at));
   }
-  sign(go, label, safe) { const [kind] = go.split('/'), s = this.state(go); if (!s) return safe(label); return `<a class="sign ${kind}" role="button" tabindex="0" data-go="${safe(go)}"${s.s ? ` data-s="${s.s}"` : ''}${s.c ? ` style="--c:var(--${s.c})"` : ''} title="${safe(s.title || '')}">${kind === 'member' ? `<i class="mug" data-keep="${safe(go)}" data-role="${s.role}"></i>` : `<i></i>`}<span>${safe(label)}</span></a>`; }
+  sign(go, label, safe) { const [kind] = go.split('/'), s = this.state(go); if (!s) return safe(label); return `<a class="sign of-${kind}" role="button" tabindex="0" data-go="${safe(go)}"${s.s ? ` data-s="${s.s}"` : ''}${s.c ? ` style="--c:var(--${s.c})"` : ''} title="${safe(s.title || '')}">${kind === 'member' ? `<i class="mug" data-keep="${safe(go)}" data-role="${s.role}"></i>` : `<i></i>`}<span>${safe(label)}</span></a>`; }
   /** How the thing behind a sign stands at this moment; null when it no longer exists. */
   state(go) {
     const v = this.v, [kind, ...rest] = go.split('/'), id = rest.join('/'); if (!v) return null;
