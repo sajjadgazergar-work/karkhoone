@@ -3,7 +3,7 @@
 import { fa } from './util.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const LI = /^(\s*)(?:([-*•–])|([\d۰-۹٠-٩]{1,3})\s?[.)\-–])\s+(.*)$/, SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/, PIC = /!\[([^\]]*)\]\((?:files:([\w.-]+)|(data:image\/[a-z]+;base64,[\w+/=]+))\)/g;
+const LI = /^(\s*)(?:([-*•–])|([\d۰-۹٠-٩]{1,3})\s?[.)\-–])\s+(.*)$/, SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/, PIC = /!\[([^\]]*)\]\((?:files:([\w.-]+)|(data:image\/[a-z]+;base64,[\w+/=]+))\)/g;
 const num = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), bare = s => String(s).replace(/\*\*|`|~~/g, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').trim();
 const cells = l => { const t = l.trim(); return t.includes('|') ? t.replace(/^\||\|$/g, '').split('|').map(c => c.trim()) : null; };
 
@@ -13,7 +13,7 @@ export function parse(text, live = false) {
   while (i < L.length) {
     const l = L[i].trim(); let m; if (!l) { flush(); i++; continue; }
     if (m = l.match(/^```\s*(\S*)/)) { flush(); const code = []; i++; while (i < L.length && !/^\s*```/.test(L[i])) code.push(L[i++]); i++; out.push({ t: 'pre', lang: m[1], code: code.join('\n') }); continue; }
-    if (cells(l) && SEP.test(L[i + 1] || '') && (L[i + 1] || '').includes('-')) { flush(); const head = cells(l), rows = []; i += 2; while (i < L.length && cells(L[i])) { const last = i === L.length - 1; if (!last || !live || /\|\s*$/.test(L[i])) rows.push(cells(L[i])); i++; } out.push({ t: 'table', head, rows: rows.map(r => head.map((_, k) => r[k] ?? '')) }); continue; }
+    if (cells(l) && SEP.test(L[i + 1] || '') && (/-{2}/.test(L[i + 1]) || cells(L[i + 1])?.length === cells(l).length)) { flush(); const head = cells(l), rows = []; i += 2; while (i < L.length && cells(L[i])) { const last = i === L.length - 1; if (!last || !live || /\|\s*$/.test(L[i])) rows.push(cells(L[i])); i++; } out.push({ t: 'table', head, rows: rows.map(r => head.map((_, k) => r[k] ?? '')) }); continue; }
     if (live && l.startsWith('|') && i >= L.length - 2) { flush(); out.push({ t: 'wait' }); break; }
     if (m = l.match(/^#{1,6}\s+(.*)$/)) { flush(); out.push({ t: 'h', text: m[1].replace(/\s+#+$/, '') }); i++; continue; } if (/^([-*_])\1{2,}$/.test(l)) { flush(); out.push({ t: 'line' }); i++; continue; }
     if (/^>/.test(l)) { flush(); const q = []; while (i < L.length && /^\s*>/.test(L[i])) q.push(L[i++].replace(/^\s*>\s?/, '')); out.push({ t: 'quote', text: q.join('\n') }); continue; }
@@ -50,7 +50,7 @@ export class Ink {
   draw(text, live) { const list = parse(live ? this.whole(text) : text, live), html = list.map(b => this.block(b)).filter(Boolean); return html.join(''); }
   /** While the text still grows: close what is open, hide what is only half there. */
   whole(t) {
-    t = t.replace(/!?\[[^\]\n]*(\]\([^)\n]*)?$/, m => /^!/.test(m) ? '' : m.replace(/^\[/, '').replace(/\]\([^)\n]*$/, '')); const line = t.slice(t.lastIndexOf('\n') + 1); if (/^\s*([-*•]|[\d۰-۹]{1,3}[.)]?|#{1,6}|>)\s*$/.test(line)) return t.slice(0, t.length - line.length);
+    t = t.replace(/!?\[[^\]\n]*(\](\([^)\n]*)?)?$/, m => /^!/.test(m) ? '' : m.replace(/^\[/, '').replace(/\](\([^)\n]*)?$/, '')); const line = t.slice(t.lastIndexOf('\n') + 1); if (/^\s*([-*•]|[\d۰-۹]{1,3}[.)]?|#{1,6}|>)\s*$/.test(line)) return t.slice(0, t.length - line.length);
     if ((line.match(/\*\*/g) || []).length % 2) t = /\*\*$/.test(t) ? t.slice(0, -2) : `${t.replace(/\*$/, '')}**`; else t = t.replace(/(^|[^*])\*$/, '$1'); if ((line.match(/`/g) || []).length % 2) t = /`$/.test(t) ? t.slice(0, -1) : `${t}\``; return t;
   }
   block(b) {
