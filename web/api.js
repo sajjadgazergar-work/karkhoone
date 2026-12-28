@@ -5,5 +5,7 @@ export const real = {
   boot: () => fetch('/api/boot').then(say).catch(lost), folders: () => fetch('/api/folders').then(say).catch(lost),
   post: (path, data = {}) => fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-karkhoone': '1' }, body: JSON.stringify(data) }).then(say).catch(lost),
   file: (id, name) => `/files/${id}/${name}`,
-  stream(id, on) { const s = new EventSource(`/api/stream${id ? `?p=${encodeURIComponent(id)}` : ''}`); for (const k of ['view', 'glance']) s.addEventListener(k, e => on(k, JSON.parse(e.data))); s.onopen = () => on('line', true); s.onerror = () => on('line', false); return () => s.close(); },
+  /** Asked for only when somebody looks: 'replay' {on}, 'step' {thread, n}, 'made' {t, file}, 'tree'. */
+  look: (id, what, q = {}) => fetch(`/api/p/${encodeURIComponent(id)}/${what}?${new URLSearchParams(q)}`).then(say).catch(lost),
+  stream(id, on) { const s = new EventSource(`/api/stream${id ? `?p=${encodeURIComponent(id)}` : ''}`); for (const k of ['view', 'glance', 'work']) s.addEventListener(k, e => on(k, JSON.parse(e.data))); s.onopen = () => on('line', true); s.onerror = () => on('line', false); return () => s.close(); },
 };

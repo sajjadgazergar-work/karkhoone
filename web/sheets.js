@@ -2,6 +2,7 @@
 import { suits } from '../lib/catalog.mjs';
 import { LIVE, bank } from './bank.js';
 import { CAT, face } from './cast.js';
+import { Replay, plus } from './live.js';
 import { $, $$, ago, clock, fa, h, icon, lat, md, part, span, until } from './util.js';
 import { SIZES, STATUS, compare, told, who } from './words.js';
 
@@ -75,10 +76,10 @@ export class Sheets {
   /* one piece of work and its proof */
   task(id, anchor) {
     const app = this.app;
-    this.open({ kind: 'piece', anchor, data: () => { const v = app.v, t = v?.tasks[id]; return t ? { t, by: v.team.find(m => m.id === t.by) || null, ck: v.team.find(m => m.id === (t.review?.by || t.checker)) || null, reports: v.log.filter(e => e.kind === 'report' && e.task === id), shots: v.shots.filter(s => s.task === id), mile: v.milestones.find(m => m.id === t.milestone)?.title } : null; },
+    this.open({ kind: 'piece', anchor, data: () => { const v = app.v, t = v?.tasks[id]; return t ? { t, by: v.team.find(m => m.id === t.by) || null, ck: v.team.find(m => m.id === (t.review?.by || t.checker)) || null, reports: v.log.filter(e => e.kind === 'report' && e.task === id), shots: v.shots.filter(s => s.task === id), mile: v.milestones.find(m => m.id === t.milestone)?.title, made: app.now.counts[id]?.all || (app.now.counts[id] && { add: app.now.counts[id].add, del: app.now.counts[id].del, files: app.now.counts[id].files }) || t.made || null } : null; },
       head: ({ t, mile }) => h('div', h('h2', t.title), h('p', h('span', { class: `chip ${t.status}` }, STATUS[t.status]), mile && ` ${mile}`)),
-      draw: ({ t, by, ck, reports, shots }) => { const c = t.criteria, ok = c.filter(x => x.ok).length; return [
-        t.plain && h('p.lead', t.plain), t.why && h('p.gapnote', icon('clock', 16), t.why),
+      draw: ({ t, by, ck, reports, shots, made }) => { const c = t.criteria, ok = c.filter(x => x.ok).length; return [
+        t.plain && h('p.lead', t.plain), (made || t.by) && h('div.madeof', made && [h('span', plus(made.add, made.del), 'خطِ کد'), h('span', h('b', fa(made.files)), 'فایل')], t.tries > 0 && h('span', h('b', fa(t.tries)), 'بار برگشت'), t.by && h('button.small', { type: 'button', onclick: () => this.replay(id) }, icon('film', 15), 'از اول ببین')), t.why && h('p.gapnote', icon('clock', 16), t.why),
         h('div.path', step(by, by ? `${by.name} ${t.status === 'building' ? 'داره می‌سازه' : 'ساخت'}` : 'هنوز کسی برنداشته', !!by), step(null, t.gate ? (t.gate.ok ? 'تست خودکار: قبول' : 'تست خودکار: ایراد داشت') : 'تست خودکار', !!t.gate, t.gate?.ok, 'plug'), step(ck, ck ? (t.review ? (t.review.ok ? `${ck.name} قبول کرد` : `${ck.name} ایراد گرفت`) : `${ck.name} داره امتحان می‌کنه`) : 'بازرسی', !!ck, t.review?.ok, 'eye'), step(null, t.status === 'done' ? `تحویل ${ago(t.doneAt)}` : 'تحویل', t.status === 'done', true, 'flag')),
         c.length > 0 && [h('h3', 'کِی می‌گیم آماده‌ست؟', h('small', ` ${fa(ok)} از ${fa(c.length)} ثابت شده`)), h('ul.proofs', c.map(x => h('li', { class: x.ok ? 'ok' : x.ok === false && x.note ? 'bad' : '' }, h('span.tick', x.ok ? icon('check', 14) : x.ok === false && x.note ? icon('x', 13) : null), h('div', h('b', x.text), x.note && h('p', { dir: 'auto' }, x.note)), x.file && isPic(x.file) && h('button.thumb', { type: 'button', 'aria-label': 'مدرکش رو ببین', onclick: () => this.gallery(x.file, [{ file: x.file, say: x.text, at: x.at }]) }, h('img', { src: app.file(x.file), alt: '', loading: 'lazy' })))))],
         t.review && h('div.said', h('b', `نظر ${who(app.v, t.review.by)}`), h('p', { dir: 'auto' }, t.review.note)), t.say && h('div.said', h('b', 'سرتیم'), h('p', t.say)), t.gap && h('p.gapnote', icon('eye', 16), `این‌ها کامل بررسی نشده: ${t.gap}`),
@@ -86,6 +87,8 @@ export class Sheets {
         (t.gate || reports.length > 0) && h('details', h('summary', 'جزئیات فنی'), t.gate && [h('p.dim', { dir: 'ltr' }, t.gate.cmd), h('pre', { dir: 'ltr' }, t.gate.tail)], reports.map(r => h('button.wide', { type: 'button', onclick: () => this.report(r) }, icon('doc', 17), h('span', h('b', `گزارش ${who(app.v, r.member)}`), h('small', `${clock(r.at)}، بعد از ${span(r.ms)}`)))))]; },
       foot: ({ t }) => [h('button.main', { type: 'button', onclick: () => { this.close(); app.chatAbout(`دربارهٔ «${t.title}»: `); } }, icon('chat', 16), 'درباره‌ش بگو'), t.status === 'todo' && h('button', { type: 'button', onclick: e => this.run(e.currentTarget, () => app.post('first', { task: id })) }, icon('up', 16), 'بیاد جلوی صف'), ['todo', 'blocked'].includes(t.status) && h('button.bad', { type: 'button', onclick: () => this.sure({ title: `«${t.title}» از برنامه بره؟`, text: 'ساخته نمی‌شه. هر وقت پشیمون شدی به سرتیم بگو برش گردونه.', yes: 'بره', go: () => app.post('drop', { task: id }) }) }, 'لازم نیست')] });
   }
+  /** A piece of work as a film, from the first step to the last. */
+  replay(id) { const app = this.app, film = new Replay(app, id), t = app.v.tasks[id]; this.open({ kind: 'film', data: () => ({ id }), head: () => h('div', h('h2', t?.title || 'یه کار'), h('p', 'هر قدمی که برداشته شد، از اول تا آخر')), draw: () => film.el, closed: () => film.stop() }); }
   report(e) { const app = this.app; this.open({ kind: 'report', data: () => ({ e }), head: () => h('div', h('h2', `گزارش ${who(app.v, e.member)}`), h('p', e.title)), draw: () => h('div.words', { dir: 'auto', html: md(e.text || 'گزارشی ننوشته.') }), foot: () => e.link ? [h('a.btn', { href: e.link, target: '_blank', rel: 'noopener' }, icon('out', 16), 'کل کارش رو توی T3 ببین')] : [] }); }
   gallery(file, only) {
     const app = this.app, list = only || app.v.shots.filter(s => s.file), at = { i: Math.max(0, file ? list.findIndex(s => s.file === file) : list.length - 1) }; if (!list.length) return app.toast('هنوز عکسی از نتیجه نیست. اولین چیزی که ساخته بشه همین‌جا می‌بینی.');

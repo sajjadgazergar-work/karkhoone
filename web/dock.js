@@ -2,19 +2,23 @@
 import { balance } from '../lib/power.mjs';
 import { bank } from './bank.js';
 import { face } from './cast.js';
+import { Live } from './live.js';
 import { ago, clock, fa, h, icon, lat, part, span } from './util.js';
 import { SIZES, STATUS, told, who } from './words.js';
 
-const TABS = [['result', 'eye', 'نتیجه'], ['work', 'list', 'کارها'], ['team', 'team', 'تیم'], ['power', 'plug', 'حساب‌ها'], ['finish', 'flag', 'خط پایان'], ['saves', 'save', 'نسخه‌ها'], ['book', 'card', 'دفتر']];
+const TABS = [['live', 'pen', 'زنده'], ['result', 'eye', 'نتیجه'], ['work', 'list', 'کارها'], ['team', 'team', 'تیم'], ['power', 'plug', 'حساب‌ها'], ['finish', 'flag', 'خط پایان'], ['saves', 'save', 'نسخه‌ها'], ['book', 'card', 'دفتر']];
 const day = t => new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' }).format(t);
 const face2 = (m, s) => { const f = face(m.role, s); f.style.setProperty('--c', `var(--${m.vendor})`); return f; };
 export class Dock {
   constructor(app) {
-    this.app = app; this.tab = 'work'; this.device = 'phone'; this.page = 'card'; this.nonce = 0; this.who = null; this.nav = h('nav.docktabs', { role: 'tablist', 'aria-label': 'قفسه‌های کارخونه' }); this.body = h('div.dockbody', { role: 'tabpanel' }); this.el = h('section.dock', this.nav, this.body);
+    this.app = app; this.tab = 'live'; this.device = 'phone'; this.page = 'card'; this.nonce = 0; this.who = null; this.nav = h('nav.docktabs', { role: 'tablist', 'aria-label': 'قفسه‌های کارخونه' }); this.body = h('div.dockbody', { role: 'tabpanel' }); this.el = h('section.dock', this.nav, this.body);
   }
+  /** What the hands are doing now, step by step. */
+  live(v) { this.over ||= new Live(this.app); part(this.body, ['live'], () => this.over.el); this.over.sync(v); }
+  watch(id) { this.over ||= new Live(this.app); this.over.who = id; this.over.at = null; }
   go(tab) { this.tab = tab; this.body._k = null; if (this.app.v) this.sync(this.app.v); }
   sync(v) {
-    const all = Object.values(v.tasks).filter(t => t.status !== 'dropped'), mark = { result: v.live && v.live.state !== 'failed' ? 'dot' : v.shots.length || '', work: all.length ? `${fa(all.filter(t => t.status === 'done').length)}/${fa(all.length)}` : '', team: fa(v.team.filter(m => m.state === 'on').length), power: fa(Object.values(v.power || {}).flat().filter(a => a.state === 'on').length), finish: v.finish.length ? `${fa(v.finish.filter(f => f.state === 'pass').length)}/${fa(v.finish.filter(f => f.state !== 'skip').length)}` : '', saves: v.saves.length ? fa(v.saves.length) : '', book: '' };
+    const all = Object.values(v.tasks).filter(t => t.status !== 'dropped'), mark = { live: v.team.some(m => this.app.now.busy(m.id)) ? 'dot' : '', result: v.live && v.live.state !== 'failed' ? 'dot' : v.shots.length || '', work: all.length ? `${fa(all.filter(t => t.status === 'done').length)}/${fa(all.length)}` : '', team: fa(v.team.filter(m => m.state === 'on').length), power: fa(Object.values(v.power || {}).flat().filter(a => a.state === 'on').length), finish: v.finish.length ? `${fa(v.finish.filter(f => f.state === 'pass').length)}/${fa(v.finish.filter(f => f.state !== 'skip').length)}` : '', saves: v.saves.length ? fa(v.saves.length) : '', book: '' };
     part(this.nav, [this.tab, mark], () => TABS.map(([k, ic, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(this.tab === k), onclick: () => this.go(k) }, icon(ic, 17), h('span', t), mark[k] === 'dot' ? h('i.on') : mark[k] ? h('small', typeof mark[k] === 'number' ? fa(mark[k]) : mark[k]) : null)));
     this[this.tab](v);
   }

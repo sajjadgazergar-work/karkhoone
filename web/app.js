@@ -4,6 +4,8 @@ import { LIVE } from './bank.js';
 import { face } from './cast.js';
 import { Chat } from './chat.js';
 import { Dock } from './dock.js';
+import { Director, Pulse, doing } from './live.js';
+import { Now } from './now.js';
 import { Sheets } from './sheets.js';
 import { Stage } from './stage.js';
 import { $, $$, ago, fa, h, icon, lat, part, span } from './util.js';
@@ -16,9 +18,10 @@ export class App {
   constructor(root, api, { embed = false, practice = false, onPractice, onReal } = {}) {
     Object.assign(this, { root, api, embed, practice, onPractice, onReal, v: null, id: null, glances: [], held: {}, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
     root.classList.add('app'); root.classList.toggle('embed', embed); root.classList.toggle('practice', practice); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => { this.calm = e.matches; });
+    this.now = new Now(); this.director = new Director(this.now); this.pulse = new Pulse(this); this.now.on(() => { this.soon ||= requestAnimationFrame(() => { this.soon = 0; this.lively(); }); });
     this.sheets = new Sheets(this); this.chat = new Chat(this); this.dock = new Dock(this); this.hall = h('div.hall'); this.stage = new Stage(this.hall, { hire: (z, e) => this.sheets.hire(z, e), member: (m, e) => this.sheets.member(m, e), unit: (u, e) => this.sheets.unit(u, e), plug: (m, u) => this.sheets.plug(m, u), task: t => this.sheets.task(t), cat: () => this.toast(this.stage.awake ? 'پیشی بیداره، چون یکی داره کار می‌کنه.' : 'پیشی خوابه، چون الان کسی کار نمی‌کنه.'), screen: () => this.v?.live ? this.result() : this.sheets.gallery(), file: n => this.file(n) });
     this.tabs = h('nav.projects', { 'aria-label': 'پروژه‌ها' }); this.tools = h('div.tools'); this.top = h('header.topbar', h('button.brand', { type: 'button', 'aria-label': 'کارخونه، صفحهٔ اول', onclick: () => this.home() }, mark(28), h('b', 'کارخونه')), this.tabs, this.tools);
-    this.line = h('div.headline', { role: 'status' }); this.road = h('div.road'); this.bar = h('header.leadbar'); this.strip = h('button.strip', { type: 'button', 'aria-label': 'سالن کارخونه رو ببین', onclick: () => this.see('hall') }); this.talk = h('div.side', this.bar, this.strip, this.chat.el); this.floor = h('div.floor', h('div.sill', this.line, this.road), this.hall, this.dock.el); this.nav = h('nav.bottom');
+    this.line = h('div.headline', { role: 'status' }); this.doing = h('button.doing', { type: 'button', onclick: () => this.live() }); this.road = h('div.road'); this.bar = h('header.leadbar'); this.strip = h('button.strip', { type: 'button', 'aria-label': 'سالن کارخونه رو ببین', onclick: () => this.see('hall') }); this.talk = h('div.side', this.bar, this.strip, this.chat.el); this.floor = h('div.floor', h('div.sill', h('div.sillrow', h('div.saying', this.line, this.doing), this.pulse.el), this.road), this.hall, this.dock.el); this.nav = h('nav.bottom');
     this.main = h('main.rooms', this.talk, this.floor); this.door = h('div.welcome', { hidden: true }); this.toasts = h('div.toasts', { 'aria-live': 'assertive', popover: 'manual' }); root.append(this.top, this.main, this.door, this.nav, this.toasts); this.see(embed ? 'hall' : 'chat');
     root.addEventListener('pointerdown', e => { this.touched = [e.clientX, e.clientY]; }, true); if (!embed) addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !this.sheets.box.open) { e.preventDefault(); this.see('chat'); this.chat.box.focus(); } });
     const wide = matchMedia('(min-width: 1560px)'), place = () => { if (wide.matches && !embed) this.main.append(this.dock.el); else this.floor.append(this.dock.el); }; wide.addEventListener('change', place); place(); setInterval(() => this.second(), 1000);
@@ -33,10 +36,17 @@ export class App {
   bank() { return this.v?.power || this.power || { claude: [], codex: [], gemini: [] }; }
   plugged() { const b = this.bank(); return Object.fromEntries(Object.keys(b).map(k => [k, b[k].find(a => LIVE.includes(a.state)) || null])); }
   async enter(id) {
-    this.stop?.(); this.id = id; this.v = null; this.door.hidden = true; this.main.hidden = false; this.root.dataset.at = 'project'; keep.set(this.practice ? 'practice' : 'last', id); if (!this.embed) history.replaceState(null, '', `#${this.practice ? 'practice/' : ''}${id}`); if (!this.cat || !this.glances.some(g => g.id === id)) this.take(await this.api.boot());
-    this.stop = this.api.stream(id, (k, d) => { if (this.id !== id) return; if (k === 'view') this.show(d); else if (k === 'glance') { this.glances = d; this.header(); } else if (k === 'line') { this.root.classList.toggle('offline', !d); if (d && this.cut) this.api.boot().then(b => this.take(b)).catch(() => {}); this.cut = !d; } }); this.header();
+    this.stop?.(); this.id = id; this.v = null; this.now.clear(); this.director.cur = this.director.pin = null; this.door.hidden = true; this.main.hidden = false; this.root.dataset.at = 'project'; keep.set(this.practice ? 'practice' : 'last', id); if (!this.embed) history.replaceState(null, '', `#${this.practice ? 'practice/' : ''}${id}`); if (!this.cat || !this.glances.some(g => g.id === id)) this.take(await this.api.boot());
+    this.stop = this.api.stream(id, (k, d) => { if (this.id !== id) return; if (k === 'view') this.show(d); else if (k === 'work') this.now.take(d); else if (k === 'glance') { this.glances = d; this.header(); } else if (k === 'line') { this.root.classList.toggle('offline', !d); if (d && this.cut) this.api.boot().then(b => this.take(b)).catch(() => {}); this.cut = !d; } }); this.header();
   }
-  show(v) { const first = !this.v; this.v = v; this.held = v.held || this.held; this.stage.sync(v); this.chat.sync(v); this.dock.sync(v); this.sill(v); this.lead(v); this.header(); this.sheets.refresh(); if (first) document.fonts?.ready.then(() => this.chat.down()); }
+  show(v) { const first = !this.v; this.v = v; this.held = v.held || this.held; this.stage.sync(v); this.chat.sync(v); this.dock.sync(v); this.sill(v); this.lead(v); this.header(); this.sheets.refresh(); this.lively(); if (first) document.fonts?.ready.then(() => this.chat.down()); }
+  /** Everything that follows the team step by step. Runs with every new step and once a second. */
+  lively() {
+    const v = this.v; if (!v) return; const { id } = this.director.look(v), given = v.places || {}, d = id && doing(this.now, id, given), m = id && v.team.find(x => x.id === id); this.stage.lively?.(v); this.chat.lively?.(v); this.pulse.sync(v); if (this.dock.tab === 'live') this.dock.live(v);
+    part(this.doing, [m?.name, m?.role, m?.vendor, d?.text, d?.base, d?.also], () => { if (!d) return null; const f = face(m.role, 22); f.style.setProperty('--c', `var(--${m.vendor})`); return [f, h('span', d.text), d.base && h('bdi', { dir: 'ltr' }, d.base), d.also && h('small', d.also)]; }); this.doing.hidden = !d;
+  }
+  /** Over the shoulder of whoever works. */
+  live(id) { this.see('hall'); if (id) this.dock.watch(id); this.dock.go('live'); setTimeout(() => this.dock.el.scrollIntoView({ block: 'start', behavior: this.calm ? 'auto' : 'smooth' }), 60); }
   file(name) { return /^(data|blob):/.test(name) ? name : this.api.file(this.id, name); }
   task(id) { this.sheets.task(id); } report(e) { this.sheets.report(e); } gallery(file) { this.sheets.gallery(file); }
   post(verb, data) { return this.api.post(`p/${this.id}/${verb}`, data); }
@@ -88,7 +98,7 @@ export class App {
     const busy = v.team.filter(m => m.busy), n = headline(v); part(this.strip, [v.team.map(m => [m.id, m.vendor, !!m.busy, m.state]), n.text, n.tone], () => [h('span.faces', v.team.filter(m => m.role !== 'lead' && m.state === 'on').map(m => { const f = face(m.role, 30); f.style.setProperty('--c', `var(--${m.vendor})`); return h('i', { class: m.busy ? 'busy' : '' , style: { '--c': `var(--${m.vendor})` } }, f); })), h('span.txt', n.text), icon('factory', 17)]); this.busyNow = busy.length;
   }
   bottom() { if (!this.nav) return; const v = this.v, last = v?.timeline.findLast(e => e.k === 'lead')?.at || 0; if (this.root.dataset.view === 'chat') this.read = last; else if (this.readId !== this.id) this.read = last; this.readId = this.id; const news = last > this.read, asks = v?.asks.filter(a => !a.answeredAt).length || 0, at = this.root.dataset.view; part(this.nav, [at, asks, news, !!v?.team.some(m => m.busy), !!v], () => !v ? null : [['chat', 'chat', 'سرتیم'], ['hall', 'factory', 'کارخونه']].map(([k, ic, t]) => h('button', { type: 'button', 'aria-current': at === k ? 'page' : null, onclick: () => this.see(k) }, icon(ic, 21), h('span', t), k === 'chat' && (asks > 0 ? h('b', fa(asks)) : news && h('i.news', { title: 'پیام تازه' })), k === 'hall' && v.team.some(m => m.busy) && h('i.busy')))); }
-  second() { this.look(); const now = Date.now(); for (const e of $$('[data-since]', this.root)) { const t = Number(e.dataset.since); if (t) e.textContent = span(now - t); } this.chat.tick(); }
+  second() { this.look(); const now = Date.now(); for (const e of $$('[data-since]', this.root)) { const t = Number(e.dataset.since); if (t) e.textContent = span(now - t); } for (const e of $$('[data-ago]', this.root)) { const w = ago(Number(e.dataset.ago)); if (e.textContent !== w) e.textContent = w; } this.chat.tick(); this.lively(); }
 
   /* the front door */
   home() {
