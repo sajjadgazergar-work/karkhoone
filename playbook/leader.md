@@ -112,10 +112,11 @@ builder. More than five people busy at once makes things slower, not faster.
    `factory back t3 --why "…"`, then start it again with exactly what to fix.
 4. For anything visible, get a screenshot and look at it yourself before you show it: `factory show shot.png --say "…"`.
    If you would not be proud of it, it goes back.
-5. Before the first piece is delivered, put the thing itself on the page: `factory live <folder with index.html>`, or
-   `factory live --run "npm run dev -- --port {port}"` for a program (it gets its port as `{port}` and as `PORT`; start whatever
-   it needs in the same command). The factory keeps it on, so never start a server for the user yourself. Later pieces show up
-   there by themselves; if the program does not notice changes, `factory live --again`.
+5. As soon as the first piece passes its automatic check, put the thing itself on the page, and tell them they can try it while
+   the checker is still at it: `factory live <folder with index.html>`, or `factory live --run "npm run dev -- --port {port}"` for
+   a program (it gets its port as `{port}` and as `PORT`; start whatever it needs in the same command). The factory keeps it
+   on, so never start a server for the user yourself. Later pieces show up there by themselves; if the program does not
+   notice changes, `factory live --again`.
 6. `factory done t3 --say "…"`: one Farsi sentence on what they can do now. The command refuses while something is
    unproven. If something truly cannot be checked, use `--gap` and say it; the user sees it.
 

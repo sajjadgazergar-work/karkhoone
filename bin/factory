@@ -1,4 +1,5 @@
-#!/usr/bin/env node
+#!/bin/sh
+':' //; n=$(cat "${KARKHOONE_DATA:-$(dirname -- "$0")/../data}/node" 2>/dev/null); [ -x "$n" ] || n=node; exec "$n" "$0" "$@" # sh reads only this line: it finds the node that runs the factory, for shells that have none
 // The lead's hands. Everything it does shows up on the page. `factory help` lists the commands.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -63,7 +64,7 @@ function due(s) {
   if (!s.card.goal) out.push(s.origin === 'new' ? 'No card yet: understand the idea, ask what only they can decide, then `card` and `plan`.' : 'No card yet: read the project, run it, then `card`.');
   else if (!all.length) out.push('No road yet: `plan`.');
   if (!all.some(t => t.status === 'building' && !t.apart)) { const m = nowMilestone(s), next = m?.tasks.map(id => s.tasks[id]).find(t => t.status === 'todo'); if (next) out.push(`Next on the shelf: ${next.id} «${next.title}»${next.tries ? ` (came back ${next.tries}×: ${next.fails.at(-1).why})` : ''}. Hand it over with \`start ${next.id} --by …\`.`); }
-  if (!s.live && all.some(t => t.status === 'done')) out.push('The user cannot open the result yet. `factory live <folder with index.html>` or `factory live --run "…"` puts it on the page. Skip this only when there is nothing to open.');
+  if (!s.live && all.some(t => t.status === 'done' || t.gate?.ok)) out.push('The user cannot open the result yet. `factory live <folder with index.html>` or `factory live --run "…"` puts it on the page: do it now, also while the checker is still at it. Skip this only when there is nothing to open.');
   if (all.length && all.every(isOver)) out.push('Everything on the road is delivered. Walk the finish line (`finish`) or ask what comes next.');
   return out;
 }

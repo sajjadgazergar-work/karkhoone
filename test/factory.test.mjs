@@ -45,8 +45,8 @@ test('hand-over: the brief carries everything and the call carries the exact bra
 });
 test('done needs proof: a real check, every line proven, and an independent yes', () => {
   assert.match(no(['done', 't1', '--say', 'حالا باز می‌شه']), /not proven yet/);
-  const bad = f(['gate', 't1', '--', 'echo broken; exit 3']); assert.equal(bad.code, 1); assert.equal(S.read('shop').tasks.t1.gate.code, 3);
-  ok(['gate', 't1', '--', 'test', '-f', 'a.txt']); assert.match(no(['done', 't1', '--say', 'x']), /nobody independent/);
+  const bad = f(['gate', 't1', '--', 'echo broken; exit 3']); assert.equal(bad.code, 1); assert.equal(S.read('shop').tasks.t1.gate.code, 3); assert.doesNotMatch(ok([]), /cannot open the result yet/);
+  ok(['gate', 't1', '--', 'test', '-f', 'a.txt']); assert.match(ok([]), /cannot open the result yet/); assert.match(no(['done', 't1', '--say', 'x']), /nobody independent/);
   assert.match(no(['check', 't1', '--by', 'builder']), /doesn't check/); const out = ok(['check', 't1', '--by', 'reviewer'], 'دوبار کلیک کن'); assert.match(out, /gemini-4-neon/); assert.match(out, /"thought_level": "high"/);
   assert.match(no(['verdict', 't1', '--pass', '--as', 'builder', '--note', 'عالیه']), /independent/); assert.match(no(['criterion', 't1', '1', '--ok', '--as', 'reviewer']), /how you know/);
   ok(['criterion', 't1', '1', '--ok', '--as', 'reviewer', '--note', 'باز کردم']); ok(['verdict', 't1', '--pass', '--as', 'reviewer', '--note', 'خوبه']); assert.match(no(['done', 't1', '--say', 'x']), /#2/);

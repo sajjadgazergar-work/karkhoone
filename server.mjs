@@ -134,5 +134,5 @@ const AT = path.join(DATA, 'server.json'), twin = async () => { let was; try { w
 const there = await twin(); if (there) { console.log(`کارخونه از قبل روشنه: http://localhost:${there}`); process.exit(0); }
 if (!process.env.PORT) for (let p = PORT; p < 4760; p++) if (!(await taken(p))) { PORT = p; break; }
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `پورت ${PORT} دستِ یه برنامهٔ دیگه‌ست.` : e.message); process.exit(1); });
-server.listen(PORT, '127.0.0.1', () => { fs.mkdirSync(DATA, { recursive: true, mode: 0o700 }); writeJson(AT, { port: PORT, pid: process.pid }); console.log(`کارخونه روشنه: http://localhost:${PORT}`); watchAll(); refill(); runner.shelves(); });
+server.listen(PORT, '127.0.0.1', () => { fs.mkdirSync(DATA, { recursive: true, mode: 0o700 }); writeJson(AT, { port: PORT, pid: process.pid }); fs.writeFileSync(path.join(DATA, 'node'), process.execPath); console.log(`کارخونه روشنه: http://localhost:${PORT}`); watchAll(); refill(); runner.shelves(); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { runner.close(); for (const p of pages) p.res.end(); server.close(); setTimeout(() => process.exit(0), 100); });

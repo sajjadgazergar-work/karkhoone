@@ -1,6 +1,6 @@
 // Somebody else's machine: other accounts, T3 missing or off, a taken port. A pretend `t3` stands in for the real one.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -81,4 +81,11 @@ test('an account that may not use a brain: said plainly', () => {
 test('the usual port is taken: the next one, and a second start only points to the first', async () => {
   const block = net.createServer().listen(4747, '127.0.0.1').on('error', () => {}); await new Promise(r => setTimeout(r, 60)); const m = await machine({ accounts: [] }, { port: null }); assert.ok(m.port > 4747 && m.port < 4760, String(m.port)); assert.equal(JSON.parse(fs.readFileSync(path.join(m.data, 'server.json'), 'utf8')).port, m.port);
   const two = await m.start(); assert.equal(two.port, m.port); assert.match(two.out, /از قبل روشنه/); block.close();
+});
+
+test('the lead\'s tool finds node by itself in a shell that has none', async () => {
+  const m = await machine({ accounts: [account('claudeAgent', 'c1', 'Claude Pro Subscription', 10)] }), few = path.join(m.home, 'few'); fs.mkdirSync(few);
+  for (const c of ['sh', 'cat', 'dirname']) fs.symlinkSync(fs.realpathSync(['/bin', '/usr/bin'].map(d => path.join(d, c)).find(f => fs.existsSync(f))), path.join(few, c));
+  const call = data => spawnSync(path.join(ROOT, 'bin/factory'), ['help'], { encoding: 'utf8', env: { PATH: few, KARKHOONE_DATA: data } });
+  assert.equal(fs.readFileSync(path.join(m.data, 'node'), 'utf8'), process.execPath); const r = call(m.data); assert.equal(r.status, 0, r.stderr); assert.match(r.stderr, /delegate_task/); assert.notEqual(call(path.join(m.home, 'nowhere')).status, 0);
 });
