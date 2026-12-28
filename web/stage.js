@@ -234,7 +234,7 @@ export class Stage {
   seat() { const G = this.G; if (!G) return; const b = this.bubble.style, s = G.say; b.right = `${s.right}px`; b.top = `${s.top}px`; b.maxWidth = `${s.max}px`; this.bubble.classList.toggle('up', !!s.up); }
   power(u, list = [], vn) {
     const name = { claude: 'کلاد', codex: 'کدکس', gemini: 'جمینای' }[vn], on = list.filter(a => a.state !== 'off'), key = JSON.stringify(on.map(a => [a.id, a.state, a.left, a.jobs.length > 0, !!a.lead])); if (u.dataset.key === key) return; u.dataset.key = key; const x = sum(list); u.classList.toggle('empty', !x.on);
-    u.replaceChildren(h('span.holes', h('i'), h('i')), h('b', name, x.on > 0 && h('small', x.ready < x.on ? `${fa(x.ready)}/${fa(x.on)}` : fa(x.on))), x.on > 0 && dial(x.now, u), x.on ? h('span.cells', on.map(a => h('i', { class: `${a.state}${a.jobs.length ? ' work' : ''}${a.left.now < 12 || a.left.week < 5 ? ' low' : ''}` }, h('b', { style: { height: `${Math.max(6, Math.min(a.left.now, a.left.week * 4))}%` } })))) : h('em', 'خاموشه؛ روشن کن'));
+    u.replaceChildren(...[h('span.holes', h('i'), h('i')), h('b', name, x.on > 0 && h('small', x.ready < x.on ? `${fa(x.ready)}/${fa(x.on)}` : fa(x.on))), x.on > 0 && dial(x.now, u), x.on ? h('span.cells', on.map(a => h('i', { class: `${a.state}${a.jobs.length ? ' work' : ''}${a.left.now < 12 || a.left.week < 5 ? ' low' : ''}` }, h('b', { style: { height: `${Math.max(6, Math.min(a.left.now, a.left.week * 4))}%` } })))) : h('em', 'خاموشه', h('span', '؛ روشن کن'))].filter(Boolean));
     const say = x.on ? `${name}: ${fa(x.on)} حساب روشن، ${fa(x.ready)} تا جا داره. ${fa(x.now)} درصد از سهمیهٔ الان و ${fa(x.week)} درصد از سهمیهٔ هفته مونده` : `هیچ حسابی از ${name} روشن نیست`; u.setAttribute('aria-label', say); u.title = say;
   }
 }
