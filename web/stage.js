@@ -11,7 +11,7 @@ const SIGN = { shelf: 'صف کار', build: 'ساخت', gate: 'تست خودکا
 const SHORT = { write: 'می‌نویسه', edit: 'می‌نویسه', test: 'تست می‌زنه', gate: 'تستِ اصلی', check: 'غلط می‌گیره', build: 'نسخه می‌سازه', install: 'نصب می‌کنه', serve: 'روشنش کرده', db: 'بانکِ داده', git: 'ثبت می‌کنه', diff: 'مرور می‌کنه', find: 'می‌گرده', read: 'می‌خونه', script: 'اجرا می‌کنه', run: 'اجرا می‌کنه', net: 'اجرا می‌کنه', wait: 'صبر می‌کنه', files: 'جابه‌جا می‌کنه', see: 'امتحان می‌کنه', pic: 'نگاه می‌کنه', web: 'توی وب می‌گرده', prove: 'ثابت می‌کنه', verdict: 'رأی می‌ده', say: 'گزارش می‌ده', hand: 'می‌سپره', board: 'روی تخته', think: 'فکر می‌کنه', tool: 'کار می‌کنه' };
 
 /** Where everything stands, for a given width. Wide: one belt from right to left. Narrow: the belt turns once. */
-function plan(W, n) {
+export function plan(W, n) {
   const phone = W < 620, G = { W, phone, up: 0, seats: {}, signs: [] }, big = W > 860, share = (list, x0, x1, desk, floor, low, kMax, zone, most = 134) => { // x0 is the right edge
     const w = Math.min(phone ? 112 : most, (x0 - x1) / Math.max(1, list.length)), from = (x0 + x1) / 2 + w * list.length / 2;
     list.forEach((id, i) => { const k = clamp(w / 118, .56, kMax); G.seats[id] = { x: from - w * (i + .5), w: w - 10, nw: w - 15, k, desk, floor, low, zone }; });
@@ -51,7 +51,7 @@ export class Stage {
     Object.assign(this, { root, act, app: act.app, mates: new Map(), boxes: new Map(), tweens: new Set(), moving: 0, clock: 0, pointer: null, fx: [], seen: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
     this.scene = h('canvas.scenery', { 'aria-hidden': 'true' }); this.svg = g('svg', { class: 'scene', role: 'img', 'aria-label': 'سالن کارخونه' }); this.svg.innerHTML = DEFS;
     for (const n of ['wires', 'glow', 'far', 'truckBack', 'gateBack', 'belt', 'pile', 'truckFront', 'gateFront', 'near', 'fly']) this[n] = g('g', { class: `l-${n}` }, this.svg); this.over = h('div.over'); this.bubble = h('div.bubble', { role: 'status', hidden: true }); this.tip = h('div.hint', { hidden: true }); this.board = new Board(this.app); this.board.el.classList.add('onwall'); this.beam = h('div.beamlight', { 'aria-hidden': 'true' }); root.append(this.scene, this.svg, this.over, this.beam, this.bubble, this.tip);
-    new ResizeObserver(() => { const w = Math.round(root.clientWidth); if (w && w !== this.G?.W && this.v) this.build(); }).observe(root); const again = () => { if (this.G) paint(this.scene, this.G, this.n, skyNow()); }; new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again); document.fonts?.load('20px Lalezar', 'ساخت').then(again).catch(() => {});
+    new ResizeObserver(() => { const w = Math.round(root.clientWidth); if (w && w !== this.G?.W && this.v) this.refit(); }).observe(root); const again = () => { if (this.G) paint(this.scene, this.G, this.n, skyNow()); }; new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again); document.fonts?.load('20px Lalezar', 'ساخت').then(again).catch(() => {});
     root.addEventListener('pointermove', e => { const r = root.getBoundingClientRect(); this.pointer = [e.clientX - r.left, e.clientY - r.top, performance.now()]; }, { passive: true }); root.addEventListener('pointerleave', () => { this.pointer = null; });
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => { this.calm = e.matches; }); document.addEventListener('visibilitychange', () => { this.last = 0; }); requestAnimationFrame(t => this.frame(t));
   }
@@ -60,7 +60,7 @@ export class Stage {
   frame(now) {
     requestAnimationFrame(t => this.frame(t)); const raw = now - (this.last || now - 16); const lively = this.tweens.size || this.fx.length || [...this.mates.values()].some(m => m.lively) || this.pointer && now - this.pointer[2] < 2500; if (!lively && raw < 85) return; if (document.hidden || !this.G) { this.last = now; return; }
     const dt = Math.min(90, raw); this.last = now; this.clock += dt; const hour = new Date().getHours(); if (this.hour !== undefined && hour !== this.hour) { const s = skyNow(); if (s.mode !== this.root.dataset.sky) { this.root.dataset.sky = s.mode; paint(this.scene, this.G, this.n, s); } } this.hour = hour;
-    if (this.aim?.startsWith('task/')) this.shine(this.where(this.aim)); for (const w of [...this.tweens]) { w.t += dt; const k = Math.min(1, w.t / w.ms); w.fn?.(k); if (k === 1) { this.tweens.delete(w); w.done(); } }
+    if (this.aim?.startsWith('task/')) this.shine(this.where(this.aim)); for (const w of [...this.tweens]) { w.t += dt; const k = Math.min(1, w.t / w.ms); let end = k === 1; try { w.fn?.(k); } catch (e) { end = true; console.error(e); } if (end) { this.tweens.delete(w); w.done(); } }
     const eye = this.pointer && now - this.pointer[2] < 2500 ? this.pointer : null;
     for (const m of this.mates.values()) { m.draw(dt, this.clock, eye || this.watch, this.calm || !lively); if (m.hit && !this.calm) { const c = { designer: ['claude', 'need', 'codex', 'violet'][Math.random() * 4 | 0], worker: 'line2' }[m.role] || 'lamp'; for (let i = 0; i < 3; i++) this.spark(m.x + rnd(-6, 6) * m.k, m.y - 32 * m.k, c, 1); } }
     for (const p of [...this.fx]) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gy * dt; p.r += p.vr * dt; if (p.life <= 0) { p.e.remove(); this.fx.splice(this.fx.indexOf(p), 1); } else { p.e.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)})`); p.e.style.opacity = Math.min(1, p.life / 260); } }
@@ -100,9 +100,18 @@ export class Stage {
     if (G.tv) this.over.append(this.tvButton = h('button.screen', { type: 'button', style: { left: `${G.tv.x - G.tv.w / 2}px`, top: `${G.tv.y}px`, width: `${G.tv.w}px`, height: `${G.tv.h}px` }, onclick: () => this.act.screen() }), this.onair = h('em.onair', { hidden: true, style: { left: `${G.tv.x}px`, top: `${G.tv.y + G.tv.h - 1}px` } }, 'روشنه')); else this.tvButton = null; const b = G.board; Object.assign(this.board.el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }); this.over.append(this.board.el, this.leds = h('div.leds', { title: 'هر چراغ یه قدمِ واقعیه', style: { left: `${b.x + 8}px`, top: `${b.y + b.h + 1.5}px`, width: `${b.w - 16}px` } }));
     for (const m of v.team) { const p = m.role === 'lead' ? G.lead : G.seats[m.id]; let mate = this.mates.get(m.id); if (!mate) { mate = new Mate(m.role, this.far, this.near); this.mates.set(m.id, mate); if (this.ready) mate.hop(); } mate.put(p.x, p.desk + stand(m.role) * p.k, p.k); }
     for (const [id, m] of this.mates) if (!v.team.some(x => x.id === id)) { m.remove(); this.mates.delete(id); }
-    for (const b of this.boxes.values()) if (b.slot) { const p = this.spot(b); this.place(b, ...p); }
+    this.settle();
     this.cables(); this.dress(); this.seat();
   }
+  /** Every piece on a place that this hall has. A computer's shelf has nine, a phone's six: the waiting ones get theirs again. */
+  settle() {
+    const home = this.slots(this.v).out; for (const [id, b] of this.boxes) {
+      const s = home[id]; if ((!b.slot || b.slot.startsWith('shelf')) && (s === 'more' || s?.startsWith('shelf'))) { b.slot = b.going = s === 'more' ? null : s; b.e.classList.toggle('hidden', !b.slot); }
+      if (b.slot) this.place(b, ...this.spot(b));
+    }
+  }
+  /** The window has another width: the hall is built again around the same work. */
+  refit() { this.build(); const { shelf, done } = this.slots(this.v); this.counts(shelf, done); this.lively(this.v); }
   /** The belt, the test tunnel and the truck: they move, so they are drawn, not painted. */
   machines() {
     const G = this.G, path = G.belt.map(p => p.join(' ')).join('L'), a = G.belt[0], z = G.belt.at(-1), legs = G.rows.map(r => { let s = ''; for (let x = 34; x < G.W - 20; x += 96) if ((G.phone && r === G.rows[1] ? x < z[0] : x > z[0] || G.phone) && Math.abs(x - G.gate.x) > 60) s += `M${x} ${r.L - 9}v7M${x + 7} ${r.L - 9}v7`; return s; }).join('');
@@ -140,11 +149,11 @@ export class Stage {
 
   /* pieces */
   spot(b) {
-    const G = this.G, [k, i] = b.slot.split(':'); if (k === 'shelf') { const n = Number(i), s = G.shelf, c = s.cols, w = s.w / c; return [s.x + s.w / 2 - w * (n % c + .5), s.rows[2 - Math.floor(n / c)], c === 3 ? .96 : .9]; }
+    if (!b.slot) return [b.x, b.y, b.k]; const G = this.G, [k, i] = b.slot.split(':'); if (k === 'shelf') { const n = Number(i), s = G.shelf, c = s.cols, w = s.w / c; return [s.x + s.w / 2 - w * (n % c + .5), s.rows[2 - Math.floor(n / c)], c === 3 ? .96 : .9]; }
     if (k === 'gate') return [G.gate.x, G.gate.L - 19, 1]; if (k === 'out') { const n = Number(i), o = G.out, row = n < 3 ? 0 : n < 5 ? 1 : 2, col = [n, n - 3, 0][row], w = 27 * o.k, s = o.flip ? -1 : 1; return [o.x + s * (TRUCK.bed + 27 * (row / 2 + col - 1)) * o.k + (this.gone ? 0 : 0), o.L - 4 - (TRUCK.floor + row * 23) * o.k, .98 * o.k * (o.k < .7 ? 1.12 : 1)]; }
     const p = i === 'lead' ? G.lead : G.seats[i]; return p ? [p.x + (i === 'lead' ? -27 : -2) * p.k, p.desk + 1, Math.max(.8, p.k) * (i === 'lead' ? .72 : .94)] : [G.shelf.x, G.shelf.L - 32, .9];
   }
-  belted(b) { const G = this.G, [k, i] = b.slot.split(':'), x = this.spot(b)[0], L = k === 'gate' ? G.gate.L : k === 'out' ? G.out.L : k === 'shelf' ? G.shelf.L : G.seats[i]?.low === G.U ? null : G.seats[i]?.low; return L ? k === 'out' ? G.len.at(-1) : G.near(x, L) : null; }
+  belted(b) { if (!b.slot) return null; const G = this.G, [k, i] = b.slot.split(':'), x = this.spot(b)[0], L = k === 'gate' ? G.gate.L : k === 'out' ? G.out.L : k === 'shelf' ? G.shelf.L : G.seats[i]?.low === G.U ? null : G.seats[i]?.low; return L ? k === 'out' ? G.len.at(-1) : G.near(x, L) : null; }
   place(b, x, y, k, give = 0) { Object.assign(b, { x, y, k }); b.e.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(k * (1 + give * .6)).toFixed(3)} ${(k * (1 - give)).toFixed(3)})`); }
   arc(b, goal, ms, up = 30) { const { x, y, k } = b; return this.play(ms, t => { const q = io(t), to = goal(); this.place(b, lerp(x, to[0], q), lerp(y, to[1], q) - Math.sin(Math.PI * t) * up, lerp(k, to[2], q)); }); }
   land(b) { return this.calm ? Promise.resolve() : this.play(230, t => this.place(b, b.x, b.y, b.k, Math.sin(Math.PI * t) * (1 - t) * .3)); }
