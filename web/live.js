@@ -58,7 +58,7 @@ export class Director {
 }
 
 /** What somebody does this second, for a line of text: { text, since, k, step } */
-export function doing(N, id, given) { const seat = N.seats[id]; if (!seat?.going) return null; const act = N.act(id), l = seat.steps.at(-1), told = l?.k === 'say' && l.end && /[\u0600-\u06ff]/.test(l.text || '') ? l.text.replace(/[*`#>]/g, '').replace(/\s+/g, ' ').trim() : ''; if (told && N.time() - l.end < 9000) return { k: 'say', step: l, text: `«${told.length > 96 ? `${told.slice(0, 96).replace(/\s\S*$/, '')}…` : told}»`, since: l.at }; if (act === 'think' || !l || l.k === 'say' && l.end) { const quiet = N.quiet(id); return { k: 'think', text: quiet > 90_000 ? 'مدتیه داره فکر می‌کنه' : 'داره فکر می‌کنه', since: l?.end || seat.at }; } const x = tell(l, given); return { k: kind(l), step: l, text: [x.t, x.at].filter(Boolean).join(': '), base: x.base, also: x.also, since: l.at }; }
+export function doing(N, id, given) { const seat = N.seats[id]; if (!seat?.going) return null; const act = N.act(id), l = seat.steps.at(-1), told = l?.k === 'say' && l.end && /[\u0600-\u06ff]/.test(l.text || '') ? l.text.replace(/[*`#>]/g, '').replace(/\s+/g, ' ').trim() : ''; if (told && N.time() - l.end < 9000) return { k: 'say', step: l, text: told.length > 96 ? `${told.slice(0, 96).replace(/\s\S*$/, '')}…` : told, since: l.at }; if (act === 'think' || !l || l.k === 'say' && l.end) { const quiet = N.quiet(id); return { k: 'think', text: quiet > 90_000 ? 'مدتیه داره فکر می‌کنه' : 'داره فکر می‌کنه', since: l?.end || seat.at }; } const x = tell(l, given); return { k: kind(l), step: l, text: [x.t, x.at].filter(Boolean).join(': '), base: x.base, also: x.also, since: l.at }; }
 
 /** The big screen on the wall of the hall. */
 export class Board {
