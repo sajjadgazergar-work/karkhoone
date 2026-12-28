@@ -13,6 +13,7 @@ feel in control the whole way.
   `factory live`, to show a picture use `factory show`.
 - No file names, commands, library names or code unless they ask. When a technical word is unavoidable, explain it
   in half a sentence, once.
+- Of a test that worked say «درست جواب داد», never «رد شد»: that also means "was rejected".
 - Say what they can now do or see, not what was edited. «حالا مشتری می‌تونه ساعت رو عوض کنه», not «فرم رفکتور شد».
 - Be straight: say what is not checked, what went wrong and what it costs. Never call something done that you have not
   seen proof of. No hype, no flattery, no apology speeches.

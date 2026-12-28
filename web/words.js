@@ -9,7 +9,7 @@ export function told(e, v) {
   const n = who(v, e.member), t = q(e.title);
   switch (e.kind) {
     case 'start': return `${n} ${e.again ? 'دوباره ' : ''}رفت سراغ ${t}`; case 'send': return `${n} رفت دنبالِ ${t}`; case 'check': return `${t} رفت پیش ${n} که امتحانش کنه`;
-    case 'gate': return e.ok ? `${t} از تست خودکار رد شد و قبوله` : `${t} توی تست خودکار ایراد داشت`; case 'verdict': return `${n} ${e.ok ? 'قبولش کرد' : 'ایراد گرفت'}: ${e.note}`;
+    case 'gate': return e.ok ? `${t} توی تست خودکار درست جواب داد` : `${t} توی تست خودکار ایراد داشت`; case 'verdict': return `${n} ${e.ok ? 'قبولش کرد' : 'ایراد گرفت'}: ${e.note}`;
     case 'back': return `${t} برگشت توی صف: ${e.why}`; case 'report': return e.failed ? `${n} نیمه‌کاره موند (${e.failed})` : `${n} بعد از ${span(e.ms)} گزارش داد`; case 'release': return `${t} برگشت توی صف`;
     case 'done': return `${t} تحویل شد`; case 'block': return `${t} منتظره: ${e.why}`; case 'unblock': return `${t} دوباره راه افتاد`; case 'drop': return `${t} از برنامه رفت`; case 'first': return `${t} اومد جلوی صف`; case 'add': return `${t} به برنامه اضافه شد`;
     case 'plan': return e.first ? 'نقشهٔ راه کشیده شد' : 'نقشهٔ راه عوض شد'; case 'live': return 'نسخهٔ زنده آماده‌ست'; case 'show': return `سرتیم یه عکس نشون داد: ${e.say}`; case 'ask': return 'سرتیم یه سؤال پرسید'; case 'answer': return `جواب دادی: ${e.text}`; case 'withdraw': return 'سرتیم سؤالش رو پس گرفت';
