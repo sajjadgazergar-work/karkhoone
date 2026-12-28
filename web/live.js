@@ -21,24 +21,24 @@ export const portrait = (v, id, size) => { const m = who(v, id), f = face(m?.rol
 
 /** One step, as big as the room allows: code, a terminal, a picture, or a plain sentence. */
 export class Screen {
-  constructor({ file, small = false, given = () => ({}) }) { Object.assign(this, { file, small, given }); this.el = h('div', { class: `scr${small ? ' small' : ''}`, dir: 'ltr' }); }
+  constructor({ file, small = false, given = () => ({}) }) { Object.assign(this, { file, small, given }); this.el = h('div', { class: `scr${small ? ' mini' : ''}`, dir: 'ltr' }); }
   /** live: it happened just now, so it may be typed out. */
-  show(s, { live = false, rows = this.small ? 8 : 26 } = {}) {
-    const key = s && `${s.n}|${!!s.end}|${s.pic || ''}|${Array.isArray(s.code) ? s.code.length : (s.out || '').length}|${s.text?.length || 0}|${rows}`; if (this.key === key && s?.k !== 'say') return false; const same = this.key?.split('|')[0] === key?.split('|')[0]; this.key = key; if (!s) { this.el.replaceChildren(); this.el.className = `scr${this.small ? ' small' : ''} off`; return true; }
-    const [type, ...body] = this.draw(s, live, rows); this.el.className = `scr${this.small ? ' small' : ''} ${type}${live && !same ? ' in' : ''}${s.end ? '' : ' busy'}`; this.el.replaceChildren(...body.flat(9).filter(Boolean)); return true;
+  show(s, { live = false, rows = this.small ? 5 : 26, past = [] } = {}) {
+    const key = s && `${s.n}|${!!s.end}|${s.pic || ''}|${Array.isArray(s.code) ? s.code.length : (s.out || '').length}|${s.text?.length || 0}|${rows}`; if (this.key === key && s?.k !== 'say') return false; const same = this.key?.split('|')[0] === key?.split('|')[0]; this.key = key; if (!s) { this.el.replaceChildren(); this.el.className = `scr${this.small ? ' mini' : ''} off`; return true; }
+    const [type, ...body] = this.draw(s, live, rows, past); this.el.className = `scr${this.small ? ' mini' : ''} ${type}${live && !same ? ' in' : ''}${s.end ? '' : ' busy'}`; this.el.replaceChildren(...body.flat(9).filter(Boolean)); return true;
   }
-  draw(s, live, rows) {
+  draw(s, live, rows, past) {
     if (Array.isArray(s.code) && s.code.length) return ['code', this.code(s, live, rows)]; if (s.pic) return ['pic', this.pic(s)];
     if (s.k === 'prove' || s.k === 'verdict') return ['word', h('div.big', { class: `big ${s.yes ? 'yes' : 'no'}`, dir: 'rtl' }, icon(s.yes ? 'check' : 'x', this.small ? 26 : 40), h('b', tell(s, this.given(), { now: false }).t), s.why && h('p', s.why))]; if (s.k === 'say') return ['word', h('p.told', { dir: 'auto' }, s.text || '…')];
-    if (SHELL.has(s.k) || s.cmd) return ['term', this.term(s, rows)]; const x = tell(s, this.given()); return ['word', h('div.big', { dir: 'rtl' }, icon(SIGN[s.k] || 'dots', this.small ? 24 : 34), h('b', x.at || x.t), h('p', { dir: 'auto' }, x.base || x.also || (s.url ? pathOf(s.url) : '')))];
+    if (SHELL.has(s.k) || s.cmd) return ['term', this.term(s, rows, past)]; const x = tell(s, this.given()); return ['word', h('div.big', { dir: 'rtl' }, icon(SIGN[s.k] || 'dots', this.small ? 24 : 34), h('b', x.at || x.t), h('p', { dir: 'auto' }, x.base || x.also || (s.url ? pathOf(s.url) : '')))];
   }
   code(s, live, rows) {
     const all = s.code, first = all.findIndex(l => l[0] !== ' '), from = live || this.small ? clamp(first - 1, 0, Math.max(0, all.length - 1)) : 0, list = all.slice(from, from + (this.small ? 40 : 1200)), over = Math.max(0, list.length - rows), fresh = live && s.k === 'write'; let j = 0;
     const box = h('div.lines', { style: { '--over': over, '--n': list.length } }, list.map(([sign, no, text]) => { const e = h('div', { class: `ln ${sign === '+' ? 'a' : sign === '-' ? 'd' : ''}`, html: `<em>${sign === '-' ? '' : no ?? ''}</em><code>${paint(text) || ' '}</code>` }); if (fresh && sign !== ' ') e.style.setProperty('--i', j++); return e; })); if (fresh) { box.classList.add('typed'); box.style.setProperty('--j', j); } return [box, s.more === true && !this.small && h('p.cut', 'بقیه‌ش بلند بود')];
   }
-  term(s, rows) {
-    const out = (s.out || '').split('\n').filter(l => l.trim()).slice(this.small ? -(rows - 2) : -400), done = !!s.end, score = s.pass !== undefined && done;
-    return [h('div.lines', h('div.ln.cmd', { html: `<em>$</em><code>${esc((s.cmd || '').split('\n').slice(0, this.small ? 1 : 30).join('\n'))}</code>` }), out.map(l => h('div', { class: `ln ${/^\s*(✔|✓|√|ok\b|PASS|ℹ pass)/.test(l) ? 'a' : /^\s*(✖|✗|×|not ok|FAIL|Error|error)/.test(l) ? 'd' : ''}` }, h('em'), h('code', l))), !done && h('div.ln', h('em'), h('code', h('u.caret')))),
+  term(s, rows, past) {
+    const out = (s.out || '').split('\n').filter(l => l.trim()).slice(this.small ? -(rows - 1) : -400), done = !!s.end, score = s.pass !== undefined && done, spare = this.small ? rows - 1 - out.length - (done ? 0 : 1) : 0, old = spare > 0 ? past.filter(p => p.n < s.n && p.end && (p.cmd || p.file || p.url)).slice(-spare) : [];
+    return [h('div.lines', old.map(p => h('div.ln.old', h('em', p.cmd ? '$' : '›'), h('code', p.cmd ? p.cmd.split('\n')[0] : `${p.k === 'write' ? 'write' : p.k === 'see' || p.k === 'pic' ? 'open' : 'read'} ${p.file || pathOf(p.url)}`), p.pass !== undefined ? h('b', { class: p.fail ? 'no' : 'yes' }, p.fail ? `${p.fail} ✗` : `${p.pass} ✓`) : p.add ? h('b.yes', `+${p.add}`) : null)), h('div.ln.cmd', { html: `<em>$</em><code>${esc((s.cmd || '').split('\n').slice(0, this.small ? 1 : 30).join('\n'))}</code>` }), out.map(l => h('div', { class: `ln ${/^\s*(✔|✓|√|ok\b|PASS|ℹ pass)/.test(l) ? 'a' : /^\s*(✖|✗|×|not ok|FAIL|Error|error)/.test(l) ? 'd' : ''}` }, h('em'), h('code', l))), !done && h('div.ln', h('em'), h('code', h('u.caret')))),
       score && h('div', { class: `score ${s.fail ? 'no' : 'yes'}`, dir: 'rtl' }, icon(s.fail ? 'x' : 'check', this.small ? 15 : 20), s.fail ? `${fa(s.fail)} تا از ${fa(s.pass + s.fail)} تا خطا داد` : `هر ${fa(s.pass)} تا درست بود`)];
   }
   pic(s) { const x = tell(s, this.given(), { now: false }); return [h('img', { src: this.file(s.pic), alt: x.t, draggable: false }), this.small && h('div.side', { dir: 'rtl' }, h('b', s.k === 'pic' ? 'عکسی که خودش گرفته' : 'چیزی که الان می‌بینه'), s.url && h('p', { dir: 'ltr' }, pathOf(s.url)), s.w && h('p', wide(s.w)))]; }
@@ -63,14 +63,14 @@ export function doing(N, id, given) { const seat = N.seats[id]; if (!seat?.going
 /** The big screen on the wall of the hall. */
 export class Board {
   constructor(app, { small = true } = {}) {
-    this.app = app; this.dir = app.director; this.head = h('div.bhead', { dir: 'rtl' }); this.screen = new Screen({ file: n => app.file(n), small, given: () => app.v?.places || {} });
+    this.app = app; this.small = small; this.dir = app.director; this.head = h('div.bhead', { dir: 'rtl' }); this.screen = new Screen({ file: n => app.file(n), small, given: () => app.v?.places || {} });
     this.el = h('div.board2', { role: 'button', tabIndex: 0, 'aria-label': 'ببین الان دقیقاً چی کار می‌کنه', onclick: e => { const b = e.target.closest('[data-who]'); if (b) { this.dir.pin = this.dir.pin === b.dataset.who ? null : b.dataset.who; this.sync(app.v); } else app.live(this.at); }, onkeydown: e => { if (e.key === 'Enter' && e.target === this.el) app.live(this.at); } }, this.head, this.screen.el);
   }
   sync(v) {
     if (!v) return; const N = this.app.now, given = v.places || {}, { id, s, idle } = this.dir.look(v), last = N.last, fresh = !!s && this.was !== undefined && N.time() - (s.end || s.at) < 9000; this.at = id; this.was = id;
     if (idle) { const m = last && who(v, last.member), t = last && v.tasks[last.on], x = last && place(last.file, given); this.el.dataset.state = last ? 'rest' : 'empty'; part(this.head, ['rest', last?.at, last?.file, m?.name], () => last ? [icon('pen', 14), h('b', 'آخرین خطی که نوشته شد'), h('span', [x.name, m?.name || 'تیم', t && `«${t.title}»`].filter(Boolean).join(' · ')), plus(last.add, last.del), h('time', { 'data-ago': last.at }, ago(last.at))] : null); this.screen.show(last ? { n: `last${last.at}`, k: 'write', end: last.at, code: last.code } : null); return; }
     const m = who(v, id), d = doing(N, id, given), on = N.seats[id]?.on, c = N.counts[on], others = this.dir.cast(v).filter(x => x !== id); this.el.dataset.state = 'live';
-    part(this.head, [id, m?.name, d?.text, d?.base, d?.since, c && [c.add, c.del], others, this.dir.pin], () => [h('span.who', portrait(v, id, 24)), h('b', m?.name || ''), h('span.what', { class: `what ${d?.k || ''}` }, d?.text || 'تازه نشست سرِ کار', d?.base && h('bdi', { dir: 'ltr' }, d.base)), others.map(x => h('button', { type: 'button', 'data-who': x, title: `${who(v, x)?.name} رو نشون بده` }, portrait(v, x, 20))), c && id !== 'lead' && plus(c.add, c.del), d && h('time', { 'data-since': d.since }, span(N.time() - d.since))]); this.screen.show(s, { live: fresh });
+    part(this.head, [id, m?.name, d?.text, d?.base, d?.since, c && [c.add, c.del], others, this.dir.pin], () => [h('span.who', portrait(v, id, 24)), h('b', m?.name || ''), h('span.what', { class: `what k-${d?.k || ''}` }, d?.text || 'تازه نشست سرِ کار', d?.base && h('bdi', { dir: 'ltr' }, d.base)), others.map(x => h('button', { type: 'button', 'data-who': x, title: `${who(v, x)?.name} رو نشون بده` }, portrait(v, x, 20))), c && id !== 'lead' && plus(c.add, c.del), d && h('time', { 'data-since': d.since }, span(N.time() - d.since))]); this.screen.show(s, { live: fresh, past: this.small ? N.seats[id]?.steps : [] });
   }
 }
 

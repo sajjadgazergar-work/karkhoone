@@ -24,6 +24,8 @@ export const lat = s => `\u2068${s}\u2069`; // keeps Latin names in one piece in
 export const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), io = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 export const clock = t => { const d = new Date(t); return fa(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); };
 export function span(ms) { const s = Math.max(0, Math.round(ms / 1000)); if (s < 60) return `${fa(s)} ثانیه`; const m = Math.round(s / 60); if (m < 60) return `${fa(m)} دقیقه`; const hr = Math.floor(m / 60); return hr < 24 ? `${fa(hr)} ساعت${m % 60 && hr < 5 ? ` و ${fa(m % 60)} دقیقه` : ''}` : `${fa(Math.round(hr / 24))} روز`; }
+/** A clock that fits on a name plate: ۳:۰۷ */
+export const ticks = ms => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), two = n => String(n).padStart(2, '0'); return fa(m < 60 ? `${m}:${two(s % 60)}` : `${Math.floor(m / 60)}:${two(m % 60)}:${two(s % 60)}`); };
 export const ago = (t, now = Date.now()) => { const d = now - t; return d < 45_000 ? 'همین الان' : d < 7 * 864e5 ? `${span(d)} پیش` : new Intl.DateTimeFormat('fa-IR', { month: 'long', day: 'numeric' }).format(t); };
 export function until(t, now = Date.now()) { const d = Date.parse(t) - now; return d <= 0 ? 'همین حالا پر می‌شه' : `${span(d)} دیگه پر می‌شه`; }
 /** Re-draw a part only when its data changed, so typing, focus and scroll survive live updates. */
