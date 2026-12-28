@@ -59,7 +59,7 @@ export class Ink {
       case 'h': return `<h4>${this.inline(b.text)}</h4>`; case 'line': return '<hr>'; case 'wait': return '<div class="coming"><i></i><i></i><i></i></div>';
       case 'quote': return `<blockquote>${parse(b.text).map(x => this.block(x)).join('')}</blockquote>`; case 'pre': return `<pre dir="ltr"${b.code.split('\n').length > 9 ? ' class="long" tabindex="0"' : ''}><code>${esc(b.code)}</code></pre>`;
       case 'pics': return this.pics(b.list); case 'table': return this.table(b); case 'ol': case 'ul': return this.list(b);
-      case 'sect': { const short = b.body.t !== 'table' && this.brief(b.body); return `<section class="sect${b.body.t === 'table' ? ' tabled' : short ? ' brief' : ''}"><h5><b>${this.plain(b.title)}</b><span class="tally"></span></h5>${this.block(b.body)}</section>`; }
+      case 'sect': { const short = b.body.t !== 'table' && this.brief(b.body); return `<section class="sect${b.body.t === 'table' ? ' tabled' : short ? ' brief' : ''}"><h5><b>${this.plain(b.title)}</b><span class="tot"></span></h5>${this.block(b.body)}</section>`; }
       default: return '';
     }
   }
@@ -82,7 +82,7 @@ export class Ink {
   pics(list) {
     const src = p => /^data:/.test(p.file) ? p.file : this.c.file?.(p.file) || '', one = (p, cls = '') => `<figure${cls}><button type="button" data-pic="${esc(p.file)}" aria-label="بزرگ ببین"><img src="${esc(src(p))}" alt="${esc(p.alt)}" loading="lazy"></button>${p.alt ? `<figcaption>${this.plain(p.alt)}</figcaption>` : ''}</figure>`;
     if (list.length === 2) { const [a, b] = list; return `<div class="versus" style="--at:50%"><img src="${esc(src(b))}" alt="${esc(b.alt)}"><div class="old"><img src="${esc(src(a))}" alt="${esc(a.alt)}"></div><span class="a">${this.plain(a.alt || 'قبل')}</span><span class="b">${this.plain(b.alt || 'بعد')}</span><i></i><input type="range" min="0" max="100" value="50" dir="ltr" aria-label="قبل و بعد رو مقایسه کن"></div>`; }
-    return list.length === 1 ? one(list[0]) : `<div class="film">${list.map(p => one(p)).join('')}</div>`;
+    return list.length === 1 ? one(list[0]) : `<div class="reel">${list.map(p => one(p)).join('')}</div>`;
   }
   /** A line of text: code, links, bold, pictures, colours, and signs in what is left. */
   inline(s) {

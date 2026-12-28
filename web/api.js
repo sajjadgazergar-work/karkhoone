@@ -7,5 +7,5 @@ export const real = {
   file: (id, name) => `/files/${id}/${name}`,
   /** Asked for only when somebody looks: 'replay' {on}, 'step' {thread, n}, 'made' {t, file}, 'tree'. */
   look: (id, what, q = {}) => fetch(`/api/p/${encodeURIComponent(id)}/${what}?${new URLSearchParams(q)}`).then(say).catch(lost),
-  stream(id, on) { const s = new EventSource(`/api/stream${id ? `?p=${encodeURIComponent(id)}` : ''}`); for (const k of ['view', 'glance', 'work']) s.addEventListener(k, e => on(k, JSON.parse(e.data))); s.onopen = () => on('line', true); s.onerror = () => on('line', false); return () => s.close(); },
+  stream(id, on) { const s = new EventSource(`/api/stream${id ? `?p=${encodeURIComponent(id)}` : ''}`); for (const k of ['view', 'glance', 'work', 'words']) s.addEventListener(k, e => on(k, JSON.parse(e.data))); s.onopen = () => on('line', true); s.onerror = () => on('line', false); return () => s.close(); },
 };

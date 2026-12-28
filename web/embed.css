@@ -4,8 +4,8 @@ html,body{height:auto;overflow:visible}html[data-host] body{background:none}html
 .app.embed{display:block;height:auto}
 .embed.practice .topbar{box-shadow:none}.embed .topbar{height:44px;margin-bottom:8px;padding:0;background:none;border:0}
 .embed .rooms{display:flex;flex-direction:column;gap:18px}.embed .rooms[hidden]{display:none}.embed .floor{display:contents}
-.embed .sill{order:1;margin:0;gap:10px}.embed .hall{order:2}.embed .side{order:3;height:470px;border:1px solid var(--line);border-radius:20px;overflow:hidden}.embed .dock{order:4;margin:0}
+.embed .sill{order:1;margin:0;gap:10px}.embed .hall{order:2}.embed .side{order:3;height:560px;border:1px solid var(--line);border-radius:20px;overflow:hidden}.embed .dock{order:4;margin:0}
 .embed .docktabs{position:static;margin:0 0 14px;padding:0;background:none}.embed .welcome{padding:10px 0 20px;overflow:visible}
 .embed .toasts{inset:var(--touch,60px) 0 auto}.embed .headline{min-height:36px}.embed .headline p{font-size:17.5px}
-.embed .board{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.embed .feed{padding-inline:16px}
+.embed .board{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media (max-width:640px){.embed .side{height:500px}.embed .board,.embed .people,.embed .gates,.embed .presets{grid-template-columns:minmax(0,1fr)}.embed .leadbar{padding:8px 8px 4px}}

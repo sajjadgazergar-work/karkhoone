@@ -27,7 +27,9 @@ const HELP = `factory [--project id] <command>       (no command: where things s
  release t1            put a cancelled piece back on the shelf (not a failure)
  back t1 --why "…"     done t1 --say "…" [--gap "…"]     block|unblock|drop t1 [--why "…"]     diff t1
  ask "question"        --why "…" --option "label | hint | picture.png" (2 to 4; hint and picture are optional) --best n
-                       [--kind approval --risk publish|spend|delete|contact|access]
+                       --kind many (tick several, 2 to 8) | order (put in order) | color --option "گرم | #e2553f #ffc83d"
+                              scale --min 1 --max 5 --low "ساده" --high "پر از جزئیات" | number --min 1 --max 50 --unit "میز"   (--best = where it starts)
+                              approval --risk publish|spend|delete|contact|access
  places                JSON on stdin: {"store-front":"ویترین فروشگاه","src/pages/checkout.jsx":"صفحهٔ پرداخت"}: plain names the page uses for folders and files
  withdraw q1
  live                  what the user opens and tries on the page; the factory keeps it on:
@@ -158,7 +160,7 @@ const commands = {
   done() { const text = run('done', { task: one, say: flag.say, gap: flag.gap }), s = read(id), t = s.tasks[one]; let hash = null; try { hash = commit(id, `${t.title}\n\n${t.say}\nPiece: ${t.id}`); } catch (e) { console.error(`(not committed: ${e.message.split('\n')[0]})`); } const after = autosave(`بعد از «${t.title}»`); if (after && t.base) try { act(id, 'mark', { task: one, after, made: measure(id, t.base, after) }); } catch {} return `${text}${hash ? `\nCommitted as ${hash}.` : ''}`; },
   diff() { const s = read(id), t = s.tasks[one] || die(`No piece "${one}".`); if (!t.base) return 'There is no save point from before this piece; use git diff in the project.'; const [stat, body] = diff(id, t.base); return `${stat}\n\n${body.length > 160_000 ? body.slice(0, 160_000) + '\n… cut here; use git diff for single files' : body}`; },
   places: () => run('places', { names: input() }),
-  ask: () => run('ask', { q: one, why: flag.why, options: flag.option?.map(o => { const p = String(o).split('|'), f = p.at(-1).trim(); return p.length > 1 && /\.(png|jpe?g|webp|gif)$/i.test(f) ? [...p.slice(0, -1), ` files:${stash(id, f)}`].join('|') : o; }), best: flag.best, kind: flag.kind, risk: flag.risk, task: flag.task }), withdraw: () => run('withdraw', { ask: one }),
+  ask: () => run('ask', { q: one, why: flag.why, options: flag.option?.map(o => { const p = String(o).split('|'), f = p.at(-1).trim(); return p.length > 1 && /\.(png|jpe?g|webp|gif)$/i.test(f) ? [...p.slice(0, -1), ` files:${stash(id, f)}`].join('|') : o; }), best: flag.best, kind: flag.kind, risk: flag.risk, task: flag.task, min: flag.min, max: flag.max, step: flag.step, unit: flag.unit, low: flag.low, high: flag.high }), withdraw: () => run('withdraw', { ask: one }),
   show: () => /^https?:/.test(one || '') ? run('show', { url: one, say: flag.say, task: flag.task }) : run('show', { file: stash(id, one || die('Which file?')), say: flag.say, task: flag.task }),
   async live() {
     if (one || flag.run) run('live', { url: one, run: flag.run, path: flag.path }); else if (!read(id).live) throw new Refuse('Nothing to open yet. `factory help` shows the three ways to use `live`.');

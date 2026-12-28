@@ -46,6 +46,6 @@ export class Signs {
     for (const e of root.querySelectorAll('.sign[data-go]')) { const s = this.state(e.dataset.go); if (!s) { e.removeAttribute('data-s'); continue; } if ((e.dataset.s || '') !== (s.s || '')) e.dataset.s = s.s || ''; if (s.c) e.style.setProperty('--c', `var(--${s.c})`); if (e.title !== (s.title || '')) e.title = s.title || ''; }
     for (const i of root.querySelectorAll('.mug:empty')) { const f = face(i.dataset.role || 'worker', 17); i.append(f); }
     for (const e of root.querySelectorAll('[data-task]')) { const t = this.v.tasks[e.dataset.task], s = t?.status || ''; if ((e.dataset.s || '') !== s) e.dataset.s = s; }
-    for (const e of root.querySelectorAll('.sect')) { const l = e.querySelectorAll('[data-task]'), all = e.querySelectorAll('li,tbody tr').length, done = [...l].filter(x => x.dataset.s === 'done').length, out = e.querySelector('.tally'), w = l.length > 1 && l.length > all * .5 ? `${fa(done)} از ${fa(all)}` : ''; if (out && out.textContent !== w) out.textContent = w; }
+    for (const e of root.querySelectorAll('.sect')) { const l = e.querySelectorAll('[data-task]'), all = e.querySelectorAll('li,tbody tr').length, done = [...l].filter(x => x.dataset.s === 'done').length, out = e.querySelector('.tot'), w = l.length > 1 && l.length > all * .5 ? `${fa(done)} از ${fa(all)}` : ''; if (out && out.textContent !== w) out.textContent = w; }
   }
 }
