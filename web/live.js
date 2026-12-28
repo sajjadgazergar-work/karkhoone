@@ -62,6 +62,9 @@ export const lines = (v, N, id) => { const on = N.seats[id]?.on; return on && v.
 /** What somebody does this second, for a line of text: { text, since, k, step } */
 export function doing(N, id, given) { const seat = N.seats[id]; if (!seat?.going) return null; const act = N.act(id), l = seat.steps.at(-1), told = l?.k === 'say' && l.end && /[\u0600-\u06ff]/.test(l.text || '') ? l.text.replace(/[*`#>]/g, '').replace(/\s+/g, ' ').trim() : ''; if (told && N.time() - l.end < 9000) return { k: 'say', step: l, text: told.length > 96 ? `${told.slice(0, 96).replace(/\s\S*$/, '')}…` : told, since: l.at }; if (act === 'think' || !l || l.k === 'say' && l.end) { const quiet = N.quiet(id); return { k: 'think', text: quiet > 90_000 ? 'مدتیه داره فکر می‌کنه' : 'داره فکر می‌کنه', since: l ? l.end || l.at : seat.at }; } const x = tell(l, given); return { k: kind(l), step: l, text: [x.t, x.at].filter(Boolean).join(': '), base: x.base, also: x.also, since: l.at }; }
 
+/** The words over a screen belong to what is on it: written code stays up long enough to be read, and meanwhile he may already be at the next file. */
+export function caption(N, id, s, given) { const d = doing(N, id, given); if (!d?.step || d.k === 'say' || !s || s.k === 'say' || d.step.n === s.n) return d; const x = tell(s, given); return { k: kind(s), step: s, text: [x.t, x.at].filter(Boolean).join(': '), base: x.base, also: x.also, since: s.at, end: s.end }; }
+
 /** The big screen on the wall of the hall. */
 export class Board {
   constructor(app, { small = true } = {}) {
@@ -71,8 +74,8 @@ export class Board {
   sync(v) {
     if (!v) return; const N = this.app.now, given = v.places || {}, { id, s, idle } = this.dir.look(v), last = N.last, fresh = !!s && this.was !== undefined && N.time() - (s.end || s.at) < 9000; this.at = id; this.was = id;
     if (idle) { const m = last && who(v, last.member), t = last && v.tasks[last.on], x = last && place(last.file, given); this.el.dataset.state = last ? 'rest' : 'empty'; part(this.head, ['rest', last?.at, last?.file, m?.name], () => last ? [icon('pen', 14), h('b', 'آخرین خطی که نوشته شد'), h('span', [x.name, m?.name || 'تیم', t && `«${t.title}»`].filter(Boolean).join(' · ')), plus(last.add, last.del), h('time', { 'data-ago': last.at }, ago(last.at))] : null); this.screen.show(last ? { n: `last${last.at}`, k: 'write', end: last.at, code: last.code } : null); return; }
-    const m = who(v, id), d = doing(N, id, given), c = lines(v, N, id), others = this.dir.cast(v).filter(x => x !== id); this.el.dataset.state = 'live';
-    part(this.head, [id, m?.name, d?.text, d?.base, d?.since, s?.k === 'say', c && [c.add, c.del], others, this.dir.pin], () => [h('span.doer', portrait(v, id, 24)), h('b', m?.name || ''), h('span.what', { class: `what k-${d?.k || ''}` }, h('span', d?.k === 'say' && s?.k === 'say' ? 'گفت' : d?.text || 'تازه نشست سرِ کار'), d?.base && h('bdi', { dir: 'ltr' }, d.base)), others.map(x => h('button', { type: 'button', 'data-who': x, title: `${who(v, x)?.name} رو نشون بده` }, portrait(v, x, 20))), c && plus(c.add, c.del), d && since(d.since, N.time())]); this.screen.show(s, { live: fresh, past: this.small ? N.seats[id]?.steps : [] });
+    const m = who(v, id), d = caption(N, id, s, given), c = lines(v, N, id), others = this.dir.cast(v).filter(x => x !== id); this.el.dataset.state = 'live';
+    part(this.head, [id, m?.name, d?.text, d?.base, d?.since, d?.end, s?.k === 'say', c && [c.add, c.del], others, this.dir.pin], () => [h('span.doer', portrait(v, id, 24)), h('b', m?.name || ''), h('span.what', { class: `what k-${d?.k || ''}` }, h('span', d?.k === 'say' && s?.k === 'say' ? 'گفت' : d?.text || 'تازه نشست سرِ کار'), d?.base && h('bdi', { dir: 'ltr' }, d.base)), others.map(x => h('button', { type: 'button', 'data-who': x, title: `${who(v, x)?.name} رو نشون بده` }, portrait(v, x, 20))), c && plus(c.add, c.del), d && (d.end ? h('time', { 'data-ago': d.end }, ago(d.end)) : since(d.since, N.time()))]); this.screen.show(s, { live: fresh, past: this.small ? N.seats[id]?.steps : [] });
   }
 }
 
