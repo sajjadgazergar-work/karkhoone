@@ -1,4 +1,5 @@
 // The hall. Everything that moves here stands for something that really happened: a hand-over, a check, a report, a delivery.
+import { sum } from '../lib/power.mjs';
 import { CAT, BODY, Mate, stand } from './cast.js';
 import { $, NS, clamp, fa, g, h, icon, io, lerp, span } from './util.js';
 
@@ -205,15 +206,15 @@ export class Stage {
       this.lines[m.id]?.setAttribute('class', `wire${mood === 'work' || mood === 'think' ? ' live' : ''}${m.plugged && m.state === 'on' ? '' : ' dead'}`); this.back.querySelector(`[data-lamp="${m.id}"]`)?.classList.toggle('on', mood === 'work' || mood === 'ask');
     }
     this.back.querySelector('[data-lamp="shelf"]')?.classList.toggle('on', Object.values(v.tasks).some(t => t.status === 'todo')); this.back.querySelector('[data-lamp="out"]')?.classList.toggle('on', Object.values(v.tasks).some(t => t.status === 'done'));
-    for (const u of this.over.querySelectorAll('.unit')) this.power(u, v.accounts?.[u.dataset.unit], u.dataset.unit); this.root.classList.toggle('paused', v.paused);
+    for (const u of this.over.querySelectorAll('.unit')) this.power(u, v.power?.[u.dataset.unit], u.dataset.unit); this.root.classList.toggle('paused', v.paused);
     const shot = v.shots.filter(x => x.file && /\.(png|jpe?g|webp|gif)$/i.test(x.file)).at(-1), src = shot && this.act.file(shot.file), on = v.live ? v.live.state : ''; if (this.tvButton && this.tvButton.dataset.src !== `${src}${on}`) { this.tvButton.dataset.src = `${src}${on}`; this.tvButton.title = on ? 'خودِ برنامه رو باز کن و امتحانش کن' : ''; this.tvButton.replaceChildren(...[src ? h('img', { src, alt: shot.say }) : h('span.wait', h('i'), h('i'), h('i'), h('em', on ? 'بزن تا بازش کنم' : 'هنوز چیزی برای دیدن نیست')), on === 'up' && h('em.onair', 'روشنه')].filter(Boolean)); }
     const say = v.lead.rescue ? v.lead.rescue.text : line; if (say !== this.said) { const first = this.said === undefined; this.said = say; this.bubble.textContent = say || ''; this.bubble.hidden = !say; if (!first && say) { this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop'); this.mates.get('lead')?.speak(1500); } this.seat(); }
   }
   seat() { const G = this.G; if (!G) return; const b = this.bubble.style, right = G.W - G.lead.x + (G.phone ? 58 : 84); b.right = `${right}px`; b.top = G.phone ? '12px' : '40px'; b.maxWidth = `${Math.max(120, Math.min(300, G.lead.x - (G.phone ? 66 : 96) - G.edge))}px`; }
-  power(u, a, vn) {
-    const name = { claude: 'کلاد', codex: 'کدکس', gemini: 'جمینای' }[vn], key = JSON.stringify([a?.id, a?.windows]); if (u.dataset.key === key) return; u.dataset.key = key; u.classList.toggle('empty', !a);
-    const bar = w => { const left = 100 - w.used; return h('span.bar', { class: `bar ${left < 12 ? 'low' : left < 35 ? 'mid' : ''}`, title: `${left}% مونده` }, h('i', { style: { width: `${left}%` } })); }, s = a?.windows.find(w => w.kind === 'session'), k = a?.windows.find(w => w.kind !== 'session');
-    u.replaceChildren(h('span.holes', h('i'), h('i')), h('b', name), a ? h('span.bars', s && [h('small', 'الان'), bar(s)], k && [h('small', 'هفته'), bar(k)]) : h('em', 'خالیه؛ وصل کن')); u.setAttribute('aria-label', a ? `${name}: ${s ? `${fa(100 - s.used)} درصد از سهمیهٔ الان` : ''} ${k ? `${fa(100 - k.used)} درصد از سهمیهٔ هفته مونده` : ''}` : `پریز ${name} خالیه`);
+  power(u, list = [], vn) {
+    const name = { claude: 'کلاد', codex: 'کدکس', gemini: 'جمینای' }[vn], on = list.filter(a => a.state !== 'off'), key = JSON.stringify(on.map(a => [a.id, a.state, a.left, a.jobs.length > 0, !!a.lead])); if (u.dataset.key === key) return; u.dataset.key = key; const x = sum(list); u.classList.toggle('empty', !x.on);
+    u.replaceChildren(h('span.holes', h('i'), h('i')), h('b', name, x.on > 0 && h('small', x.ready < x.on ? `${fa(x.ready)}/${fa(x.on)}` : fa(x.on))), x.on ? h('span.cells', on.map(a => h('i', { class: `${a.state}${a.jobs.length ? ' work' : ''}${a.left.now < 12 || a.left.week < 5 ? ' low' : ''}` }, h('b', { style: { height: `${Math.max(6, Math.min(a.left.now, a.left.week * 4))}%` } })))) : h('em', 'خاموشه؛ روشن کن'));
+    const say = x.on ? `${name}: ${fa(x.on)} حساب روشن، ${fa(x.ready)} تا جا داره. ${fa(x.now)} درصد از سهمیهٔ الان و ${fa(x.week)} درصد از سهمیهٔ هفته مونده` : `هیچ حسابی از ${name} روشن نیست`; u.setAttribute('aria-label', say); u.title = say;
   }
   ticker() { const now = Date.now(); for (const s of this.over.querySelectorAll('small[data-since]')) s.textContent = span(now - Number(s.dataset.since)); }
 }

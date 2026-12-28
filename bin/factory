@@ -6,9 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as T3 from '../lib/t3.mjs';
 import { BUSY_ADVICE, MODELS, PRESETS, ROLES, VENDORS, levelsOf } from '../lib/catalog.mjs';
-import { buildBrief, call, checkBrief, sendBrief } from '../lib/briefs.mjs';
+import { againBrief, buildBrief, call, checkBrief, sendBrief } from '../lib/briefs.mjs';
+import { balance, byCompany } from '../lib/power.mjs';
 import { commit, diff, git, isGit, save } from '../lib/saves.mjs';
-import { DATA, ROOT, Refuse, act, gapsOf, ids, isOver, member, nowMilestone, read, readJson, settings, stash, vendorOf } from '../lib/state.mjs';
+import { DATA, ROOT, Refuse, accountsNow, act, board, change, gapsOf, handle, heard, hour, ids, isOver, lastRun, member, nowMilestone, power, read, readJson, settings, stash, vendorOf } from '../lib/state.mjs';
 
 const HELP = `factory [--project id] <command>       (no command: where things stand and what is due next)
  card                  JSON on stdin: {"title","goal","who","works":[],"left":[],"no":[],"run","check","rules":[]}
@@ -18,6 +19,8 @@ const HELP = `factory [--project id] <command>       (no command: where things s
  start t1 --by m       brief on stdin; prints the delegate_task call   [--apart] [--anyway "what changed"]
  check t1 --by m       extra situations on stdin; prints the delegate_task call
  send m --title "…"    any other job (read the project, research, design) on stdin; prints the delegate_task call
+                       (start, check and send pick the account themselves; --account <id> asks for one)
+ again t1|j2           the member was cut off because their account ran out: same job, same member, another account; prints the call
  gate t1 -- cmd        runs the check and records the real result
  criterion t1 n        --ok|--no --as m --note "…" [--file shot.png]
  verdict t1            --pass|--fail --as m --note "…"
@@ -29,9 +32,12 @@ const HELP = `factory [--project id] <command>       (no command: where things s
                        live <folder with index.html> | live --run "npm run dev -- --port {port}" | live https://…   [--path /admin]
                        live (alone): is it on? wakes it   live --again: restart it
  show file.png|url     --say "…" [--task t1]      say "short line"      note "decision"
- team                  | team set m --model x --effort y --why "…" | team add role … | team rest|wake|remove m | team preset name
+ team                  | team set m --model x --effort y --provider claude|codex|gemini --account <id>|auto --why "…"   (m can be lead too)
+                       | team add role … | team rest|wake|remove m | team preset name
+ accounts              every account: what is left, when it refills, who works on it, and what to do about it
+                       | accounts on|off <account, company or all> --why "…" | accounts only <account …> --why "…"
  finish                | finish <item> pass|fail|skip --note "…" [--file …]
- save "title"          limits          plan and card also accept --file path`;
+ save "title"          plan and card also accept --file path`;
 
 const argv = process.argv.slice(2), rest = [], flag = {}, many = new Set(['option', 'done']), alone = new Set(['again', 'apart', 'ok', 'no', 'pass', 'fail', 'replace', 'json', 'help']);
 let tail = null;
@@ -49,18 +55,37 @@ function project() {
   return hit ? hit.id : known.length === 1 ? known[0] : die(`Which project? Add --project. Known: ${known.join(', ') || 'none'}.`);
 }
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-const say = m => { const f = MODELS[m.model].facts[m.effort]; return `${m.id.padEnd(11)} ${m.state === 'on' ? '' : '(resting) '}${MODELS[m.model].name} · ${m.effort}${f ? `  [score ${f[0]}, about $${f[1]} and ${f[2]} min per piece]` : ''}`; };
+const say = m => { const f = MODELS[m.model].facts[m.effort]; return `${m.id.padEnd(11)} ${m.state === 'on' ? '' : '(resting) '}${MODELS[m.model].name} · ${m.effort}${f ? `  [score ${f[0]}, about $${f[1]} and ${f[2]} min per piece]` : ''}${m.account ? `  only on ${m.account}` : ''}`; };
+/** T3's own numbers, fresh; the last known ones when T3 does not answer. */
+async function look() { try { heard(byCompany((await T3.limits()).accounts)); } catch (e) { if (!(e instanceof T3.T3Error)) throw e; } }
+/** What the state of the accounts means for the team. */
+function advice(s, b) {
+  const x = balance(b, settings().takes), en = l => l.map(v => VENDORS[v].en).join(' and '), out = [];
+  for (const v of x.short) {
+    const rich = x.rich.filter(r => r !== v), who = s.team.filter(m => m.state === 'on' && m.role !== 'lead' && vendorOf(m) === v).map(m => m.id);
+    out.push(`${VENDORS[v].en} is short: room for about ${x[v].pieces} more usual pieces, in ${x[v].ready} of ${x[v].on} accounts${Number.isFinite(x[v].opens) ? `, the next one is back at ${hour(x[v].opens)}` : ''}.${rich.length ? ` ${en(rich)} ${rich.length > 1 ? 'have' : 'has'} plenty.${who.length ? ` Move ${who.join(' and ')} there before they stop (\`factory team set ${who[0]} --provider ${rich[0]}\`), or ask first if the user placed them.` : ''}` : ''}`);
+  }
+  for (const a of Object.values(b).flat()) if (a.state === 'held' && Date.now() - (settings().held[a.id]?.at || 0) < 36e5 * 12) out.push(`${a.name} was stopped by its own company and stays off. If the user does not know yet, say it once, and suggest using fewer accounts of that company at the same time.`);
+  return out;
+}
+const place = a => a.state === 'held' ? 'STOPPED by its own company; only the user can switch it on again' : a.state === 'gone' ? 'on, but no longer signed in to T3: the user has to sign in again' : a.state === 'off' ? `off${a.free ? ' (free plan, too small for the team)' : ''}` : a.state === 'rest' ? `RESTS until ${hour(a.until)}${a.why === 'signin' ? ' (signed out of T3)' : ''}` : 'ready';
+function accountList(s) {
+  const b = board(), x = balance(b), old = Object.values(b).flat().filter(a => a.checked), stale = old.length ? Math.round((Date.now() - Math.min(...old.map(a => a.checked))) / 36e5) : 0;
+  return [...Object.keys(VENDORS).flatMap(v => [`${VENDORS[v].en}: ${x[v].on} on, ${x[v].ready} with room, ${x[v].today} jobs in 24 h`, ...b[v].map(a => `  ${handle(a).padEnd(34)} ${a.name.padEnd(22)} ${a.windows.length ? `now ${String(a.left.now).padStart(3)}% left, week ${String(a.left.week).padStart(3)}%` : 'T3 shows no numbers    '}  ${place(a)}${a.lead ? ` · the lead of «${a.lead}»` : ''}${a.jobs.length ? ` · working: ${a.jobs.map(j => `${j.member} (${j.on}${j.project === s.id ? '' : ` in ${j.project}`})`).join(', ')}` : ''}${a.today ? ` · ${a.today} jobs in 24 h` : ''}`)]), '', ...advice(s, b), `Each hand-over takes the account that fits best by itself.${stale > 1 ? ` T3's oldest reading is ${stale} h old; the factory's own work since then is already counted.` : ''}`].join('\n');
+}
 
 function due(s) {
   const all = Object.values(s.tasks), out = [];
   if (s.paused) return ['The user paused the factory. Answer them if they write, but start nothing.'];
   for (const q of s.asks.filter(q => !q.answeredAt)) out.push(`Waiting for the user's answer to ${q.id}: ${q.q}`);
   for (const t of all) {
+    const run = ['building', 'checking'].includes(t.status) ? lastRun(s, t.id) : null; if (run?.cut) { out.push(`${t.id}: ${run.member} was cut off because the account ran out. That is no failure of theirs: \`factory again ${t.id}\` lets them go on with another account.`); continue; }
     if (t.status === 'building' && t.gate) out.push(t.gate.ok ? `${t.id} was built and its check passed. When ${t.by} has reported: ${t.size === 'small' ? `look at it, then \`done ${t.id}\`` : `\`check ${t.id} --by <checker>\``}.` : `${t.id}: the check failed. If ${t.by} has already reported, send it \`back\`.`);
     else if (t.status === 'building') out.push(`${t.id} is with ${t.by} since ${ago(t.at)}. If they already reported, there is no recorded check yet.`);
     if (t.status === 'checking') out.push(t.review ? (t.review.ok ? `${t.id} passed the independent check${gapsOf(t).length ? `, but: ${gapsOf(t).join('; ')}` : `. Look at it yourself, then \`done ${t.id}\``}.` : `${t.id} did not pass: read the findings, then \`back ${t.id} --why\`.`) : `${t.id} is being checked by ${t.checker} since ${ago(t.at)}.`);
     if (t.status === 'blocked') out.push(`${t.id} is blocked: ${t.why}`);
   }
+  for (const j of s.jobs) if (j.endedAt && Date.now() - j.endedAt < 36e5 && lastRun(s, j.id)?.cut) out.push(`${j.id} «${j.title}»: ${j.member} was cut off because the account ran out. \`factory again ${j.id}\`.`);
   if (!s.card.goal) out.push(s.origin === 'new' ? 'No card yet: understand the idea, ask what only they can decide, then `card` and `plan`.' : 'No card yet: read the project, run it, then `card`.');
   else if (!all.length) out.push('No road yet: `plan`.');
   if (!all.some(t => t.status === 'building' && !t.apart)) { const m = nowMilestone(s), next = m?.tasks.map(id => s.tasks[id]).find(t => t.status === 'todo'); if (next) out.push(`Next on the shelf: ${next.id} «${next.title}»${next.tries ? ` (came back ${next.tries}×: ${next.fails.at(-1).why})` : ''}. Hand it over with \`start ${next.id} --by …\`.`); }
@@ -80,7 +105,8 @@ function status(id) {
   if (s.notes.length) lines.push('', 'NOTES', ...s.notes.slice(-12).map(n => `- ${n.text}`));
   if (s.live) lines.push('', `LIVE for the user: ${s.live.kind === 'run' ? `\`${s.live.cmd}\`` : s.live.kind === 'folder' ? `folder ${s.live.dir}` : s.live.url}${s.port && s.live.kind !== 'url' ? ` at http://localhost:${s.port}${s.live.path}` : ''} (\`factory live\` tells whether it is on)`);
   const idle = Object.keys(VENDORS).filter(v => set.accounts[v] && !s.team.some(m => m.state === 'on' && vendorOf(m) === v)).map(v => VENDORS[v].en);
-  lines.push('', 'TEAM', ...s.team.map(m => `  ${say(m)}`), ...(idle.length ? [`  (${idle.join(' and ')} ${idle.length > 1 ? 'are' : 'is'} plugged in, but nobody awake uses ${idle.length > 1 ? 'them' : 'it'}. When that would help, adjust the team and tell the user why.)`] : []));
+  lines.push('', 'TEAM', ...s.team.map(m => `  ${say(m)}`), ...(idle.length ? [`  (${idle.join(' and ')} ${idle.length > 1 ? 'have' : 'has'} power, but nobody awake uses ${idle.length > 1 ? 'them' : 'it'}. When that would help, adjust the team and tell the user why.)`] : []));
+  const b = board(), x = balance(b), me = Object.values(b).flat().find(a => a.id === (s.leader.account ?? s.leader.applied?.split('|')[0])); lines.push('', `POWER (${Object.keys(VENDORS).filter(v => x[v].on).map(v => `${VENDORS[v].en}: ${x[v].ready} of ${x[v].on} accounts with room, now ${x[v].now}% and week ${x[v].week}% left`).join(' · ')}${me ? ` · you run on ${me.name}, ${me.left.now}% and ${me.left.week}% left` : ''}; \`factory accounts\` shows all)`, ...advice(s, b).map(a => `  ${a}`));
   if (s.milestones.length) {
     lines.push('', `ROAD (${over} of ${Object.values(s.tasks).filter(t => t.status !== 'dropped').length} delivered)`);
     for (const m of s.milestones) { lines.push(`${m.id} ${m.title}`); for (const x of m.tasks) { const t = s.tasks[x]; lines.push(`   ${t.id} [${t.status}${t.by && t.status === 'building' ? ` ${t.by}` : ''}] ${t.title} (${t.size}${t.tries ? `, came back ${t.tries}×` : ''}${t.gap ? ', with a gap' : ''})`); } }
@@ -93,7 +119,8 @@ const [cmd, one, two, three] = rest, id = cmd === 'help' || flag.help ? die(HELP
 const proof = () => flag.file ? stash(id, flag.file) : null;
 function autosave(title) { try { return save(id, title, { auto: true }).id; } catch (e) { return e instanceof Refuse ? null : (console.error(`(no save point: ${e.message.split('\n')[0]})`), null); } }
 const busy = s => { const n = Object.values(s.tasks).filter(t => t.status === 'building' || t.status === 'checking' && !t.review).length; return n >= BUSY_ADVICE ? `\nNote: ${n} members are busy. More at once usually gets slower.` : ''; };
-const handover = (s, m, o) => `Make exactly this delegate_task call now, then end your turn:\n${call(s, m, o)}`;
+/** The call to make, on the account that was just noted for this job. */
+const handover = (s, m, on, o) => { const r = lastRun(s, on), a = Object.values(board()).flat().find(z => z.id === r.account); return `Make exactly this delegate_task call now, then end your turn${a?.windows.length ? ` (account: ${a.name}, picked for you)` : ''}:\n${call(s, m, { ...o, account: r.account })}`; };
 
 /** Only the running factory can keep something on, so ask it. */
 async function page(what, body) { const at = readJson(path.join(DATA, 'server.json'), null); if (!at) return null; try { return await (await fetch(`http://127.0.0.1:${at.port}/api/p/${id}/${what}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-karkhoone': '1' }, body: JSON.stringify(body) })).json(); } catch { return null; } }
@@ -102,14 +129,20 @@ const commands = {
   async card() { const was = read(id).title, said = run('card', input()), s = read(id); if (s.title !== was && s.origin === 'new') await T3.nameProject(s.path, s.title).catch(() => {}); return said; }, plan: () => run('plan', input()),
   add: () => run('add', { title: one, plain: flag.plain, size: flag.size, done: flag.done, milestone: flag.milestone }),
   criteria: () => run('criteria', { task: one, done: flag.done, replace: flag.replace }),
-  start() {
-    const notes = stdin(), t0 = read(id).tasks[one]; if (!notes && t0 && t0.size !== 'small') throw new Refuse('Write the brief on stdin: what the user said, what exists, what must stay as it is, what is out of scope.');
-    run('start', { task: one, by: flag.by, apart: flag.apart, anyway: flag.anyway });
+  async start() {
+    const notes = stdin(); await look(); const t0 = read(id).tasks[one]; if (!notes && t0 && t0.size !== 'small') throw new Refuse('Write the brief on stdin: what the user said, what exists, what must stay as it is, what is out of scope.');
+    run('start', { task: one, by: flag.by, apart: flag.apart, anyway: flag.anyway, account: flag.account });
     const base = autosave(`قبل از «${t0.title}»`); if (base) act(id, 'mark', { task: one, base });
-    const s = read(id), t = s.tasks[one], m = member(s, t.by); return handover(s, m, { title: `${t.id} · ${t.title}`, kind: 'implementation', file: buildBrief(s, t, [notes, flag.anyway && `What is different this time: ${flag.anyway}`].filter(Boolean).join('\n\n')), apart: t.apart }) + busy(s);
+    const s = read(id), t = s.tasks[one], m = member(s, t.by); return handover(s, m, t.id, { title: `${t.id} · ${t.title}`, kind: 'implementation', file: buildBrief(s, t, [notes, flag.anyway && `What is different this time: ${flag.anyway}`].filter(Boolean).join('\n\n')), apart: t.apart }) + busy(s);
   },
-  check() { const notes = stdin(), extra = run('check', { task: one, by: flag.by }), s = read(id), t = s.tasks[one], m = member(s, t.checker); return `${extra ? extra + '\n' : ''}${handover(s, m, { title: `${t.id} · ${t.title}`, kind: 'review', file: checkBrief(s, t, m, notes) })}`; },
-  send() { const notes = stdin(); if (!notes) throw new Refuse('Write the job on stdin.'); const job = run('send', { to: one, title: flag.title }), s = read(id), m = member(s, one), j = s.jobs.find(x => x.id === job); return handover(s, m, { title: `${j.id} · ${j.title}`, kind: m.role === 'designer' ? 'design' : 'research', file: sendBrief(s, m, j, notes) }); },
+  async check() { const notes = stdin(); await look(); const extra = run('check', { task: one, by: flag.by, account: flag.account }), s = read(id), t = s.tasks[one], m = member(s, t.checker); return `${extra ? extra + '\n' : ''}${handover(s, m, t.id, { title: `${t.id} · ${t.title}`, kind: 'review', file: checkBrief(s, t, m, notes) })}`; },
+  async send() { const notes = stdin(); if (!notes) throw new Refuse('Write the job on stdin.'); await look(); const job = run('send', { to: one, title: flag.title, account: flag.account }), s = read(id), m = member(s, one), j = s.jobs.find(x => x.id === job); return handover(s, m, j.id, { title: `${j.id} · ${j.title}`, kind: m.role === 'designer' ? 'design' : 'research', file: sendBrief(s, m, j, notes) }); },
+  async again() {
+    const notes = stdin(); await look(); const before = read(id), file = before.tasks[one] || before.jobs.some(j => j.id === one) ? againBrief(before, one, notes) : null, m = member(before, run('again', { on: one, account: flag.account })), s = read(id), t = s.tasks[one], j = s.jobs.find(q => q.id === one);
+    return handover(s, m, one, { title: `${one} · ${(t || j).title}`, kind: t ? t.status === 'checking' ? 'review' : 'implementation' : m.role === 'designer' ? 'design' : 'research', file, apart: t?.status === 'building' && t.apart });
+  },
+  async accounts() { await look(); if (!one) return accountList(read(id)); const b = board(), said = power({ op: one, who: rest.slice(2), why: flag.why, project: id }, 'lead'); return `${said}\n${advice(read(id), board()).join('\n')}`.trim(); },
+  limits: () => commands.accounts(),
   async gate() {
     const t = read(id).tasks[one]; if (!t) throw new Refuse(`No piece "${one}".`); if (!tail?.length) throw new Refuse('Put the command after --, like: factory gate t1 -- npm test');
     const line = tail.length === 1 ? tail[0] : tail.map(a => /^[\w./:=@%+,-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`).join(' '), at = Date.now(), cwd = t.apart ? process.cwd() : read(id).path;
@@ -131,12 +164,11 @@ const commands = {
   },
   say: () => run('say', { text: rest.slice(1).join(' ') }), note: () => run('note', { text: rest.slice(1).join(' ') }),
   team() {
-    const why = flag.why; if (!one) { const s = read(id), a = settings().accounts; return `${s.team.map(say).join('\n')}\n\nPlugged in: ${Object.keys(VENDORS).map(v => `${VENDORS[v].en} ${a[v] || '(empty socket)'}`).join(', ')}\nBrains [score / $ / minutes per piece]:\n${Object.entries(MODELS).map(([k, m]) => `  ${k}${a[m.vendor] ? '' : ' (not plugged in)'}: ${levelsOf(k).map(l => `${l}${m.facts[l] ? ` ${m.facts[l].join('/')}` : ''}`).join('  ')}`).join('\n')}\nRoles: ${Object.keys(ROLES).filter(r => r !== 'lead').join(', ')}.  Ready-made: ${Object.keys(PRESETS).join(', ')}.`; }
-    if (one === 'set') return run('teamSet', { member: two, model: flag.model, effort: flag.effort, why }); if (one === 'add') return run('teamAdd', { role: two, model: flag.model, effort: flag.effort, name: flag.name, why }); if (one === 'preset') return run('teamPreset', { name: two, why });
+    const why = flag.why; if (!one) { const s = read(id), a = settings().accounts, x = balance(board()); return `${s.team.map(say).join('\n')}\n\nPower: ${Object.keys(VENDORS).map(v => `${VENDORS[v].en} ${x[v].on ? `${x[v].ready} of ${x[v].on} accounts with room` : '(nothing switched on)'}`).join(', ')}\nBrains [score / $ / minutes per piece]:\n${Object.entries(MODELS).map(([k, m]) => `  ${k}${a[m.vendor] ? '' : ' (no power)'}: ${levelsOf(k).map(l => `${l}${m.facts[l] ? ` ${m.facts[l].join('/')}` : ''}`).join('  ')}`).join('\n')}\nRoles: ${Object.keys(ROLES).filter(r => r !== 'lead').join(', ')}.  Ready-made: ${Object.keys(PRESETS).join(', ')}.`; }
+    if (one === 'set') return run('teamSet', { member: two, model: flag.model, effort: flag.effort, provider: flag.provider, account: flag.account, why }); if (one === 'add') { const said = run('teamAdd', { role: two, model: flag.model, effort: flag.effort, provider: flag.provider, name: flag.name, why }); return flag.account ? `${said}\n${run('teamSet', { member: said.split(' ')[0], account: flag.account, why })}` : said; } if (one === 'preset') return run('teamPreset', { name: two, why });
     const name = { rest: 'teamRest', wake: 'teamWake', remove: 'teamRemove' }[one] || die(HELP); return run(name, { member: two, why });
   },
   finish: () => run('finish', one ? { id: one, state: two, note: flag.note, file: proof() } : {}), save: () => { const r = save(id, one || die('Give it a short Farsi name.')); return `Saved as ${r.id}.`; },
-  async limits() { const a = settings().accounts, all = (await T3.limits()).accounts; return Object.keys(a).filter(v => a[v]).map(v => { const x = all.find(y => y.id.split(':').pop() === a[v]); return `${VENDORS[v].en} (${a[v]}): ${x?.limits?.windows?.filter(w => !/^3p/.test(w.id)).map(w => `${w.label} ${Math.round(w.usedPercent)}% used${w.resetsAt ? `, refills ${w.resetsAt.slice(0, 16)}Z` : ''}`).join('; ') || 'unknown'}`; }).join('\n'); },
 };
 try { const out = !cmd ? status(id) : commands[cmd] ? await commands[cmd]() : die(`No command "${cmd}".\n${HELP}`); if (out) console.log(out); }
-catch (e) { if (e instanceof Refuse || e instanceof T3.T3Error) die(e.message, 1); throw e; }
+catch (e) { if (e.dry) change(id, 'system', s => { s.dry = { ...e.dry, at: Date.now() }; }); /* the factory wakes the lead when there is room again */ if (e instanceof Refuse || e instanceof T3.T3Error) die(e.message, 1); throw e; }

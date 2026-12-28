@@ -38,7 +38,7 @@ test('the page opens for its own address and nobody else\'s', async () => {
   for (const p of ['/files/shop/../../settings.json', '/files/shop/..%2f..%2fsettings.json', '/../server.mjs', '/%2e%2e/server.mjs', '/..%2fdata%2fsettings.json']) assert.equal((await ask(p)).code, 404, p);
 });
 test('refusals are sentences a person can act on', async () => {
-  const last = await post('/api/plug', { vendor: 'claude', account: null }); assert.equal(last.code, 409); assert.match(last.text, /آخرین حسابیه/);
+  const last = await post('/api/power', { op: 'off', who: 'claude' }); assert.equal(last.code, 409); assert.match(last.text, /آخرین حسابیه/);
   assert.match((await post('/api/projects', { way: 'start', idea: '' })).text, /یه اسم یا یه جمله/); assert.match((await post('/api/projects', { way: 'continue', folder: tmp })).text, /بین پروژه‌هات نیست/);
 });
 test('a brain that can\'t answer: the reason is recognised', () => {

@@ -1,9 +1,11 @@
 // The shelves under the hall: the result, the pieces, the team, the finish line, the saves, and the notebook.
+import { balance } from '../lib/power.mjs';
+import { bank } from './bank.js';
 import { face } from './cast.js';
-import { ago, clock, fa, h, icon, part, span } from './util.js';
+import { ago, clock, fa, h, icon, lat, part, span } from './util.js';
 import { SIZES, STATUS, told, who } from './words.js';
 
-const TABS = [['result', 'eye', 'نتیجه'], ['work', 'list', 'کارها'], ['team', 'team', 'تیم'], ['finish', 'flag', 'خط پایان'], ['saves', 'save', 'نسخه‌ها'], ['book', 'card', 'دفتر']];
+const TABS = [['result', 'eye', 'نتیجه'], ['work', 'list', 'کارها'], ['team', 'team', 'تیم'], ['power', 'plug', 'حساب‌ها'], ['finish', 'flag', 'خط پایان'], ['saves', 'save', 'نسخه‌ها'], ['book', 'card', 'دفتر']];
 const day = t => new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' }).format(t);
 const face2 = (m, s) => { const f = face(m.role, s); f.style.setProperty('--c', `var(--${m.vendor})`); return f; };
 export class Dock {
@@ -12,7 +14,7 @@ export class Dock {
   }
   go(tab) { this.tab = tab; this.body._k = null; if (this.app.v) this.sync(this.app.v); }
   sync(v) {
-    const all = Object.values(v.tasks).filter(t => t.status !== 'dropped'), mark = { result: v.live && v.live.state !== 'failed' ? 'dot' : v.shots.length || '', work: all.length ? `${fa(all.filter(t => t.status === 'done').length)}/${fa(all.length)}` : '', team: fa(v.team.filter(m => m.state === 'on').length), finish: v.finish.length ? `${fa(v.finish.filter(f => f.state === 'pass').length)}/${fa(v.finish.filter(f => f.state !== 'skip').length)}` : '', saves: v.saves.length ? fa(v.saves.length) : '', book: '' };
+    const all = Object.values(v.tasks).filter(t => t.status !== 'dropped'), mark = { result: v.live && v.live.state !== 'failed' ? 'dot' : v.shots.length || '', work: all.length ? `${fa(all.filter(t => t.status === 'done').length)}/${fa(all.length)}` : '', team: fa(v.team.filter(m => m.state === 'on').length), power: fa(Object.values(v.power || {}).flat().filter(a => a.state === 'on').length), finish: v.finish.length ? `${fa(v.finish.filter(f => f.state === 'pass').length)}/${fa(v.finish.filter(f => f.state !== 'skip').length)}` : '', saves: v.saves.length ? fa(v.saves.length) : '', book: '' };
     part(this.nav, [this.tab, mark], () => TABS.map(([k, ic, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(this.tab === k), onclick: () => this.go(k) }, icon(ic, 17), h('span', t), mark[k] === 'dot' ? h('i.on') : mark[k] ? h('small', typeof mark[k] === 'number' ? fa(mark[k]) : mark[k]) : null)));
     this[this.tab](v);
   }
@@ -41,10 +43,18 @@ export class Dock {
 
   team(v) {
     const app = this.app, C = app.cat, plugged = app.plugged(), same = p => { const on = v.team.filter(m => m.role !== 'lead' && m.state === 'on').map(m => `${m.role}|${m.model}|${m.effort}`).sort().join(); return on === p.team.map(t => `${t.role}|${t.model}|${t.effort}`).sort().join(); };
-    part(this.body, ['team', v.team.map(m => [m.id, m.name, m.brain, m.effort, m.state, m.busy?.title, m.plugged, m.stats]), v.canUndo, Object.entries(plugged).map(([k, a]) => [k, a?.id])], () => [
+    part(this.body, ['team', v.team.map(m => [m.id, m.name, m.brain, m.effort, m.state, m.busy?.title, m.busy?.account, m.plugged, m.stats]), v.canUndo, Object.entries(plugged).map(([k, a]) => [k, a?.id])], () => [
       h('div.presets', Object.entries(C.PRESETS).map(([k, p]) => { const on = same(p); return h('button', { type: 'button', 'aria-pressed': String(on), onclick: e => app.sheets.sure({ title: `تیم بشه «${p.name}»؟`, text: p.plain, extra: h('ul.lineup', p.team.map(t => { const M = C.MODELS[t.model]; return h('li', face2({ role: t.role, vendor: M.vendor }, 34), h('b', C.ROLES[t.role].name), h('span', { dir: 'ltr' }, M.name), h('small', C.LEVELS[t.effort])); })), yes: 'عوضش کن', go: () => app.team({ op: 'teamPreset', name: k }) }) }, h('b', p.name, on && icon('check', 15)), h('span', p.plain)); })),
-      h('div.people', v.team.map(m => h('button', { type: 'button', class: `person${m.state === 'on' ? '' : ' rest'}${m.busy ? ' busy' : ''}`, style: { '--c': `var(--${m.vendor})` }, onclick: e => app.sheets.member(m.id, e.currentTarget) }, face2(m, 56), h('span', h('b', m.name), h('small', m.busy ? m.busy.title : !m.plugged ? 'بی‌برقه' : m.state !== 'on' ? 'استراحت' : m.role === 'lead' ? 'باهات حرف می‌زنه' : 'آمادهٔ کار'), h('em', h('i.vdot'), h('span', { dir: 'ltr' }, m.brain), ` · ${C.LEVELS[m.effort]}`)))), h('button.person.add', { type: 'button', onclick: e => app.sheets.hire(null, e.currentTarget) }, h('span.plus', icon('plus', 20)), h('span', h('b', 'یه نفر اضافه کن'), h('small', 'طراح، نگهبان، پژوهشگر…')))),
+      h('div.people', v.team.map(m => h('button', { type: 'button', class: `person${m.state === 'on' ? '' : ' rest'}${m.busy ? ' busy' : ''}`, style: { '--c': `var(--${m.vendor})` }, onclick: e => app.sheets.member(m.id, e.currentTarget) }, face2(m, 56), h('span', h('b', m.name), h('small', m.busy ? [m.busy.title, m.busy.account && ` · ${lat(m.busy.account)}`] : !m.plugged ? 'بی‌برقه' : m.state !== 'on' ? 'استراحت' : m.role === 'lead' ? 'باهات حرف می‌زنه' : 'آمادهٔ کار'), h('em', h('i.vdot'), h('span', { dir: 'ltr' }, m.brain), ` · ${C.LEVELS[m.effort]}`)))), h('button.person.add', { type: 'button', onclick: e => app.sheets.hire(null, e.currentTarget) }, h('span.plus', icon('plus', 20)), h('span', h('b', 'یه نفر اضافه کن'), h('small', 'طراح، نگهبان، پژوهشگر…')))),
       h('div.ask4', h('p', 'یا به سرتیم بگو خودش تیم رو بچینه:'), ['تیم رو برای این کار تنظیم کن و بگو چرا', 'سهمیه‌م کمه، تیم رو سبک کن', 'کیفیت مهم‌تره، عجله ندارم'].map(t => h('button', { type: 'button', onclick: () => app.ask(t) }, t))), v.canUndo && h('button.wide', { type: 'button', onclick: () => app.team({ op: 'teamUndo' }).catch(e => app.toast(e.message, 'bad')) }, icon('undo', 17), h('span', h('b', 'تیم رو برگردون به قبل'), h('small', 'آخرین تغییرِ تیم برمی‌گرده')))]);
+  }
+
+  /** Every account of every company, and how the work is spread over them. */
+  power(v) {
+    const app = this.app, C = app.cat, all = Object.values(v.power).flat(), x = balance(v.power), names = l => l.map(k => C.VENDORS[k].name).join(' و '), jobs = all.flatMap(a => a.jobs), used = all.filter(a => a.jobs.length).length, ready = all.filter(a => a.state === 'on').length, rich = x.rich.filter(k => !x.short.includes(k)), off = Object.keys(C.VENDORS).some(k => x[k].off);
+    part(this.body, ['power', v.power], () => [h('p.split', jobs.length ? `الان ${jobs.length === 1 ? 'یه' : fa(jobs.length)} کار در جریانه، روی ${used === 1 ? 'یه حساب' : `${fa(used)} حسابِ جدا`}. ` : 'الان کسی کار نمی‌کنه. ', `${fa(ready)} حساب جا داره و هر کارِ تازه می‌ره روی اونی که خلوت‌تره و زودتر پر می‌شه.`, x.short.length > 0 && h('b', ` ${names(x.short)} داره کم می‌آره${rich.length ? `، ولی ${names(rich)} جا زیاد داره` : ''}.`)),
+      h('div.banks', Object.keys(C.VENDORS).map(k => bank(app, k, v.power[k] || []))),
+      h('div.ask4', h('p', 'یا به سرتیم بگو خودش مدیریتش کنه:'), [x.short.length && rich.length ? [`کار رو از ${names(x.short)} ببر روی ${names(rich)}`, true] : ['حساب‌ها رو ببین و تیم رو جوری بچین که سهمیه خوب پخش بشه', true], ['سازنده فقط با این حساب کار کنه: ', false], off && ['از همهٔ حساب‌ها استفاده کن', true]].filter(Boolean).map(([t, send]) => h('button', { type: 'button', onclick: () => send ? app.ask(t) : app.chatAbout(t) }, t)))]);
   }
 
   finish(v) {

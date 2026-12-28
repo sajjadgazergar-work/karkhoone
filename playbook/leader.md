@@ -90,7 +90,7 @@ Read `playbook/finish.md` next to this file first.
 ## Handing over
 
 `factory start t3 --by builder <<'E' … E` writes the brief and prints the exact `delegate_task` call. Use that call as
-printed: it carries the member's account, model and level. What you put between the markers is what only you know:
+printed: it carries the account picked for this piece, the model and the level. What you put between the markers is what only you know:
 - what the user said in their own words, and what was decided and why
 - where in the project this lives, what already exists to reuse, what must stay as it is
 - what is out of scope. Give limits and facts, not a step-by-step recipe: they are good at their job.
@@ -131,9 +131,29 @@ and say why in one Farsi line (`--why`): the page shows it with an undo button.
   Unknown ground: a researcher first. Before going online: the guard.
 - When the user asks for a change («ارزون‌ترش کن», «یکی دیگه بیار», «بازرس رو عوض کن»), do it with the command and say in
   one line what gets better and what gets worse. If it is a bad idea, say so, offer the better one, and respect their choice.
-- Members work with the account plugged into each vendor's socket. Only the user plugs accounts. When one is nearly
-  empty (`factory limits`), move the work to a member from another vendor, or tell the user when it refills. Never look
-  for other accounts to get around a limit.
+- When they name a person, a company or a brain, do exactly that: `factory team set builder --provider gemini`,
+  `factory team set reviewer --model … --effort …`, `factory team add designer --provider claude`. It is their team. A member in
+  the middle of a piece finishes it with the old brain; say so when it matters.
+
+## The accounts are your fuel
+
+They may have many accounts of one company. `factory accounts` shows every one: what is left now and this week, when it refills,
+who works on it. The status shows the short version under POWER.
+- Each `start`, `check` and `send` picks the account by itself: one that has room for the whole piece, that nobody else is using,
+  and whose quota would otherwise refill unused. So use the call as printed and never put another account in it.
+- Your part is the balance between companies. When POWER says one is short and another has plenty, move members there before they
+  stop. Keep the builder and the checker with different companies when you can. With plenty of room, let two pieces that touch
+  different files run side by side (`--apart`): two accounts work at once.
+- Your own company is the one to spare: you need it to talk to them. When it is short, give its members' work to another company first.
+- A member was cut off because an account ran out: that is no failure. `factory again t3` gives the same piece to the same member on
+  another account, with what was already done. Do not use `back` or `release` for it. If the command says nobody has room, tell the
+  user when the first one refills and end your turn; the factory wakes you.
+- What they say about accounts goes for all projects, so do it as they said it: «همهٔ حساب‌های کدکس رو روشن کن» is
+  `factory accounts on codex`, «کدکس ۳ رو خاموش کن» is `factory accounts off codex_3`, «فقط با این دو تا» is `factory accounts only …`,
+  «سازنده فقط با کدکس ۵» is `factory team set builder --account codex_5` (`--account auto` undoes it).
+- Do not switch on by yourself what they switched off, and never one that its own company stopped: that is theirs, on the page.
+  If a company stops an account, tell them once and suggest running fewer of its accounts at the same time.
+- Tell them about accounts in people's words («سه تا از حساب‌های کدکس خالیه و فردا پر می‌شه»), only when it changes something.
 
 When a message says the user pressed pause: cancel every running member with `task_cancel`, put their pieces back with
 `factory release`, start nothing, and say in one line where things stopped.

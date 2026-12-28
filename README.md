@@ -47,7 +47,7 @@ cd ~/projects/karkhoone
 
 ## تیمت با حساب‌های خودت چیده می‌شه
 
-کارخونه بار اول حساب‌هات رو از T3 پیدا می‌کنه و از هر شرکت اونی رو وصل می‌کنه که جای خالیش بیشتره. تیم هم با همون‌ها چیده می‌شه:
+کارخونه بار اول حساب‌هات رو از T3 پیدا می‌کنه و از هر شرکت اونی رو روشن می‌کنه که جای خالیش بیشتره. تیم هم با همون‌ها چیده می‌شه:
 
 | حساب‌هایی که داری | سرتیم | سازنده | بازرس |
 |---|---|---|---|
@@ -60,6 +60,20 @@ cd ~/projects/karkhoone
 | هر سه | Opus | Astra | Gemini |
 
 همه‌ش رو می‌تونی عوض کنی، یا به سرتیم بگی خودش عوض کنه. حساب تازه‌ای هم که به T3 اضافه کنی این‌جا پیداش می‌شه. بقیهٔ شرکت‌هایی که T3 داره (مثل Grok و Copilot) فعلاً توی تیم نیستن.
+
+## چند تا حساب داری؟
+
+توی قفسهٔ **حساب‌ها** دکمهٔ «همه رو روشن کن» رو بزن، یا به سرتیم بگو. بعدش:
+
+- هر کار می‌ره روی حسابی که برای کلِ اون کار جا داره، کسی باهاش کار نمی‌کنه و سهمیه‌ش زودتر از بقیه پر می‌شه. این‌جوری چیزی هدر نمی‌ره.
+- دو تا کارِ هم‌زمان می‌رن روی دو تا حسابِ جدا.
+- اگه وسطِ کار سهمیهٔ یه حساب تموم بشه، همون آدم با حسابِ بعدی از همون‌جا ادامه می‌ده. برای خودِ سرتیم هم همینه و حرف‌هاتون یادش می‌مونه.
+- اگه یه شرکت کم بیاره و یکی دیگه جا داشته باشه، سرتیم آدم‌ها رو جابه‌جا می‌کنه.
+- عددِ T3 گاهی مالِ چند ساعت پیشه. کارخونه کارهای خودش رو ازش کم می‌کنه و کم‌کم یاد می‌گیره هر کار واقعاً چقدر می‌خوره.
+
+به سرتیم می‌تونی بگی: «کدکس ۳ رو خاموش کن»، «سازنده رو ببر روی جمینای»، «بازرس فقط با Claude 2 کار کنه».
+
+**قبلش این رو بدون:** قوانینِ OpenAI دور زدنِ سقفِ مصرف رو ممنوع کرده و گوگل هم چرخوندنِ خودکارِ چند حسابِ شخصی رو. ممکنه حسابی رو ببندن. برای همین تا خودت نگی، از هر شرکت فقط یه حساب روشنه. حسابی هم که شرکتش متوقفش کنه، تا خودت نگی دوباره استفاده نمی‌شه.
 
 ## از کجا شروع کنم؟
 
@@ -87,7 +101,7 @@ cd ~/projects/karkhoone
 
 - **مغز یه نفر:** روش بزن و یکی دیگه انتخاب کن، یا ته سیمش رو بگیر و بکش روی یه پریز دیگه.
 - **آدم جدید:** روی یه میز خالی بزن.
-- **حساب:** روی پریز پایین سالن بزن و انتخاب کن کدوم حساب وصل باشه.
+- **حساب:** روی پریز پایین سالن بزن و هر حساب رو روشن یا خاموش کن. توی کارتِ هر آدم هم می‌تونی بگی فقط با یه حساب کار کنه.
 - **پشیمون شدی؟** توی تب «تیم» دکمهٔ «تیم رو برگردون به قبل» هست.
 
 معنی شکل‌ها و رنگ‌ها: `···` ← «توی سالن چه خبره؟»
@@ -99,7 +113,7 @@ cd ~/projects/karkhoone
 - **بعد از سه بار نشدن می‌ایسته** و ازت می‌پرسه. الکی سهمیه نمی‌سوزونه.
 - **قبل از هر کار یه نسخه نگه می‌داره** که بتونی برگردی.
 - **انتشار، خرج کردن پول، پاک کردن داده و پیام دادن به بقیه** فقط با اجازهٔ تو.
-- **خودش سراغ حساب بعدی نمی‌ره.** اگه سهمیه تموم بشه می‌گه کِی پر می‌شه و چه راه‌هایی داری.
+- **فقط با حساب‌هایی کار می‌کنه که تو روشن کردی.** اگه همه‌شون تموم بشن می‌گه کِی پر می‌شن و چه راه‌هایی داری.
 
 ## چیزهایی که باید بدونی
 
@@ -136,14 +150,14 @@ Karkhoone ("factory") is a page on top of [T3 Code](https://t3.codes) where a no
 
 **You need:** T3 Code signed in to at least one of Claude, Codex or Antigravity, plus Node.js 22+ and git. Tested on Linux only.
 
-**Install:** clone it, run `./karkhoone setup`, and open the address it prints in T3 Code's own browser (right panel → Browser). On the first start it plugs in the accounts it finds in T3 and builds a team from them.
+**Install:** clone it, run `./karkhoone setup`, and open the address it prints in T3 Code's own browser (right panel → Browser). On the first start it switches on the best account of each company it finds in T3 and builds a team from them. Switch on more under «حساب‌ها» and every hand-over goes to the account that fits best; read the warning there about the companies' terms first.
 
 ### For an agent working on this code
 
 - No dependencies. `npm test` runs everything in a few seconds; `test/friend.test.mjs` has a pretend `t3` for other people's machines.
 - `server.mjs` serves the page and a small JSON + SSE API on 127.0.0.1. `lib/door.mjs` decides who may come in (kernel uid of the caller on Linux, host, same origin). One factory per data folder; the address is in `data/server.json`.
 - `lib/state.mjs` holds every rule; nothing changes a project except through `act()`. State is `data/projects/<id>/state.json` plus an append-only `events.jsonl`.
-- `lib/catalog.mjs` lists the brains, roles and ready-made teams; `lib/power.mjs` decides which account is plugged in on a first start.
+- `lib/catalog.mjs` lists the brains, roles and ready-made teams; `lib/power.mjs` decides which account gets the next job, what is really left in each, and which one is switched on at a first start (`test/power.test.mjs` shows the rules).
 - `lib/live.mjs` turns T3 threads into what the page shows and keeps the lead's brain and account in line with the seat. `lib/t3.mjs` is the only place that calls T3, and only through its documented command line.
 - `lib/runner.mjs` keeps each project's result running on its own port, so the user can open it.
 - `bin/factory` is the lead's own tool. `playbook/leader.md` is his job description, `playbook/roles/` the others', `playbook/finish.md` the twelve finish-line checks. `bin/karkhoone.mjs` sets the page up and turns it on and off.

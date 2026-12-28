@@ -1,4 +1,5 @@
 // Everything the factory says about itself, in plain Farsi.
+import { when } from './bank.js';
 import { clock, fa, lat, span } from './util.js';
 const q = t => `«${t}»`;
 export const who = (v, id) => v.team.find(m => m.id === id)?.name || { user: 'تو', lead: 'سرتیم' }[id] || 'یه عضو تیم';
@@ -8,17 +9,22 @@ export const SIZES = { small: 'کوچیک', normal: 'معمولی', sensitive: '
 export function told(e, v) {
   const n = who(v, e.member), t = q(e.title);
   switch (e.kind) {
-    case 'start': return `${n} ${e.again ? 'دوباره ' : ''}رفت سراغ ${t}`; case 'send': return `${n} رفت دنبالِ ${t}`; case 'check': return `${t} رفت پیش ${n} که امتحانش کنه`;
+    case 'start': return `${n} ${e.again ? 'دوباره ' : ''}رفت سراغ ${t}${via(e)}`; case 'send': return `${n} رفت دنبالِ ${t}${via(e)}`; case 'check': return `${t} رفت پیش ${n} که امتحانش کنه${via(e)}`; case 'again': return `${n} با ${lat(e.label || 'یه حسابِ دیگه')} از همون‌جا ادامه می‌ده: ${t}`; case 'power': return powerWords(e);
     case 'gate': return e.ok ? `${t} توی تست خودکار درست جواب داد` : `${t} توی تست خودکار ایراد داشت`; case 'verdict': return `${n} ${e.ok ? 'قبولش کرد' : 'ایراد گرفت'}: ${e.note}`;
-    case 'back': return `${t} برگشت توی صف: ${e.why}`; case 'report': return e.failed ? `${n} نیمه‌کاره موند (${e.failed})` : `${n} بعد از ${span(e.ms)} گزارش داد`; case 'release': return `${t} برگشت توی صف`;
+    case 'back': return `${t} برگشت توی صف: ${e.why}`; case 'report': return e.cut ? `${{ limit: 'سهمیهٔ', held: 'شرکتِ حسابِ', signin: 'ورودِ', model: 'اجازهٔ مغزِ' }[e.cut]} ${e.label ? lat(e.label) : 'حساب'} وسطِ کارِ ${n} ${e.cut === 'held' ? 'جلوش رو گرفت' : 'تموم شد'}` : e.failed ? `${n} نیمه‌کاره موند (${e.failed})` : `${n} بعد از ${span(e.ms)} گزارش داد`; case 'release': return `${t} برگشت توی صف`;
     case 'done': return `${t} تحویل شد`; case 'block': return `${t} منتظره: ${e.why}`; case 'unblock': return `${t} دوباره راه افتاد`; case 'drop': return `${t} از برنامه رفت`; case 'first': return `${t} اومد جلوی صف`; case 'add': return `${t} به برنامه اضافه شد`;
     case 'plan': return e.first ? 'نقشهٔ راه کشیده شد' : 'نقشهٔ راه عوض شد'; case 'live': return 'نسخهٔ زنده آماده‌ست'; case 'show': return `سرتیم یه عکس نشون داد: ${e.say}`; case 'ask': return 'سرتیم یه سؤال پرسید'; case 'answer': return `جواب دادی: ${e.text}`; case 'withdraw': return 'سرتیم سؤالش رو پس گرفت';
     case 'criterion': return `${e.ok ? 'ثابت شد' : 'هنوز نه'}: ${e.text}`; case 'finish': return e.op === 'item' ? `خط پایان، ${{ pass: 'قبول', fail: 'رد', skip: 'لازم نیست', open: 'باز' }[e.state]}: ${e.title}` : 'خط پایان باز شد';
     case 'save': return `نسخه ذخیره شد: ${e.title}`; case 'restore': return `فایل‌ها برگشت به ${q(e.title)}`; case 'pause': return 'کارخونه رو نگه داشتی'; case 'resume': return 'کارخونه دوباره راه افتاد'; case 'card': return 'شناسنامهٔ پروژه به‌روز شد'; case 'note': return `سرتیم یادداشت کرد: ${e.text}`; case 'say': return e.text; case 'photo': return 'عکس فرستادی'; case 'team': return teamWords(e); default: return '';
   }
 }
+const via = e => e.label ? ` · ${lat(e.label)}` : '', few = l => l.length > 3 ? `${fa(l.length)} حساب` : l.map(lat).join(' و ');
+function powerWords(e) {
+  if (e.lead) return `${e.state === 'rest' ? `${lat(e.from)} تموم شد؛ ` : ''}سرتیم رفت روی ${lat(e.lead)}`;
+  return [e.on?.length && `${few(e.on)} روشن شد`, e.off?.length && `${few(e.off)} خاموش شد`].filter(Boolean).join('، ');
+}
 const brain = s => { if (!s) return ''; const [m, l] = s.split('|'); return `${lat(m)}، ${{ low: 'کم', medium: 'معمولی', high: 'زیاد', xhigh: 'خیلی زیاد', max: 'نهایت' }[l]}`; };
-export function teamWords(e) { switch (e.op) { case 'set': return `${e.name}: ${brain(e.from)} ← ${brain(e.to)}`; case 'add': return `${e.name} به تیم اضافه شد (${brain(e.to)})`; case 'rest': return `${e.name} رفت استراحت`; case 'wake': return `${e.name} برگشت سر کار`; case 'remove': return `${e.name} از تیم رفت`; case 'preset': return `تیم شد ${q(e.name)}`; case 'undo': return 'تیم برگشت به قبل'; default: return 'تیم عوض شد'; } }
+export function teamWords(e) { switch (e.op) { case 'set': return `${e.name}: ${e.from === e.to ? '' : `${brain(e.from)} ← ${brain(e.to)}`}${e.tied === undefined ? '' : `${e.from === e.to ? '' : '، '}${e.tied ? `فقط با ${lat(e.tied)}` : 'با هر حسابی که جا داره'}`}`; case 'add': return `${e.name} به تیم اضافه شد (${brain(e.to)})`; case 'rest': return `${e.name} رفت استراحت`; case 'wake': return `${e.name} برگشت سر کار`; case 'remove': return `${e.name} از تیم رفت`; case 'preset': return `تیم شد ${q(e.name)}`; case 'undo': return 'تیم برگشت به قبل'; default: return 'تیم عوض شد'; } }
 /** The one sentence that answers "what is happening right now?" */
 export function headline(v) {
   const busy = v.team.filter(m => m.busy), asks = v.asks.filter(a => !a.answeredAt).length, tasks = Object.values(v.tasks), lost = tasks.filter(t => t.alone);
@@ -26,6 +32,7 @@ export function headline(v) {
   if (v.lead.state === 'permission' || busy.some(m => m.busy.needs)) return { tone: 'need', text: 'یه نفر برای ادامه اجازه می‌خواد. توی T3 جوابش رو بده.', link: busy.find(m => m.busy.needs)?.busy.link || v.lead.link }; if (v.lead.state === 'asking') return { tone: 'need', text: 'سرتیم یه سؤال داره. همین‌جا جوابش رو بنویس.' };
   if (asks) return { tone: 'need', text: asks > 1 ? `${fa(asks)} تا سؤال منتظر جوابِ توئه` : 'یه سؤال منتظر جوابِ توئه', also: busy.length ? work(busy, v) : '' };
   if (busy.length) return { tone: 'go', text: work(busy, v), since: Math.min(...busy.map(m => m.busy.at)) }; if (v.lead.state === 'thinking') return { tone: 'go', text: 'سرتیم داره فکر می‌کنه', since: v.lead.at };
+  if (v.dry) return { tone: 'rest', text: `حساب‌های ${{ claude: 'کلاد', codex: 'کدکس', gemini: 'جمینای' }[v.dry.vendor]} فعلاً تموم شدن.`, also: v.dry.opens ? `${when(v.dry.opens)} خودم ادامه می‌دم.` : 'تا جا باز بشه، خودم ادامه می‌دم.' };
   if (lost.length) return { tone: 'need', text: `کارِ «${lost[0].title}» وایساده و کسی بالا سرش نیست`, act: 'wake' }; if (tasks.length && tasks.every(t => t.status === 'done' || t.status === 'dropped')) return { tone: 'ok', text: 'همهٔ کارهای روی نقشه تحویل شده' };
   return { tone: 'rest', text: v.lead.state === 'new' ? 'سرتیم منتظره براش بنویسی' : 'همه آماده‌ان. نوبت توئه.' };
 }
