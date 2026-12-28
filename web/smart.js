@@ -59,7 +59,7 @@ export const CARDS = {
 };
 /** A card of the page: one kind, drawn again whenever its facts change. */
 export function pageCard(kind, app) {
-  const c = CARDS[kind], body = h('div.body'), acts = h('div.acts'), el = h('div.card.page', { class: `card page ${kind}` }, h('header', icon('spark', 15), h('b', c.title), h('small', 'از روی مدرک‌ها، بدونِ خرجِ سهمیه'), h('button.quiet', { type: 'button', 'aria-label': 'ببند', onclick: () => app.chat.card(null) }, icon('x', 15))), body, acts);
+  const c = CARDS[kind], body = h('div.body'), acts = h('div.acts'), el = h('div', { class: `page p-${kind}` }, h('header', icon('spark', 15), h('b', c.title), h('small', 'از روی مدرک‌ها، بدونِ خرجِ سهمیه'), h('button.quiet', { type: 'button', 'aria-label': 'ببند', onclick: () => app.chat.card(null) }, icon('x', 15))), body, acts);
   return { el, kind, sync() { const v = app.v; if (!v) return; part(body, c.key(v, app.now), () => c.draw(v, app.now, app)); part(acts, [!!v.live], () => c.acts(v, app)); } };
 }
 

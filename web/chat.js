@@ -28,7 +28,7 @@ export class Chat {
     this.feed.addEventListener('scroll', () => this.scrolled(), { passive: true }); const hold = () => this.follow(); this.feed.addEventListener('load', hold, true); const watch = new ResizeObserver(hold); watch.observe(this.feed); watch.observe(this.lane);
     this.feed.addEventListener('click', e => this.tap(e)); this.feed.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-go]')) { e.preventDefault(); this.app.go(e.target.dataset.go, e.target); } }); this.feed.addEventListener('input', e => { const x = e.target.closest('.versus'); if (x) x.style.setProperty('--at', `${e.target.value}%`); });
     this.feed.addEventListener('pointerover', e => { const x = e.target.closest('[data-go]'); if (x && e.pointerType !== 'touch') this.app.stage.point?.(x.dataset.go, true); }); this.feed.addEventListener('pointerout', e => { if (e.target.closest('[data-go]') && !e.relatedTarget?.closest?.('[data-go]')) this.app.stage.point?.(null); });
-    document.addEventListener('selectionchange', () => { clearTimeout(this.sel); this.sel = setTimeout(() => this.selected(), 140); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.left = Date.now(); this.mark(true); } else if (this.v && this.left && Date.now() - this.left > AWAY && this.v.timeline.some(e => e.at > this.left && e.k !== 'me')) { this.since = this.left; this.until = Date.now(); this.paint(); } });
+    document.addEventListener('selectionchange', () => { clearTimeout(this.sel); this.sel = setTimeout(() => this.selected(), 140); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.left = Date.now(); this.mark(true); } else if (this.v && this.left && Date.now() - this.left > AWAY && this.v.timeline.some(e => e.at > this.left && e.k !== 'me')) { const at = this.pinned; this.since = this.left; this.until = Date.now(); this.paint(); if (at) this.news(); } });
   }
   get box() { return this.composer.box; }
   fill(text) { this.composer.fill(text); }
@@ -36,14 +36,18 @@ export class Chat {
   /* where the page stands */
   atEnd() { const f = this.feed; return f.scrollHeight - f.scrollTop - f.clientHeight < 60; }
   /** Only the reader says where the reader wants to be; what the page does by itself never counts. Going up, even a little, means: let me read. */
-  scrolled() { const f = this.feed, now = performance.now(), hand = now - (this.hand ?? -1e9) < 900, up = f.scrollTop < this.was - 1; this.was = f.scrollTop; if (Math.abs(f.scrollTop - this.auto) < 2 || !hand && now < (this.glide || 0)) return this.buoy(); if (hand) this.hand = now; this.pinned = !(hand && up) && this.atEnd(); if (this.pinned) this.chase = true; this.buoy(); if (this.feed.scrollTop < 160 && !this.more.hidden && !this.growing) this.older(); this.lift.hidden = true; }
+  scrolled() { const f = this.feed, now = performance.now(), hand = now - (this.hand ?? -1e9) < 900, up = f.scrollTop < this.was - 1; this.was = f.scrollTop; if (Math.abs(f.scrollTop - this.auto) < 2 || !hand && now < (this.glide || 0)) return this.buoy(); if (hand) { this.hand = now; this.landing = false; } this.pinned = !(hand && up) && this.atEnd(); if (this.pinned) this.chase = true; this.buoy(); if (this.feed.scrollTop < 160 && !this.more.hidden && !this.growing) this.older(); this.lift.hidden = true; }
   down(soft) { const f = this.feed; this.pinned = true; if (soft && !this.app.calm) { this.glide = performance.now() + 900; f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' }); } else { f.scrollTop = f.scrollHeight; this.auto = f.scrollTop; } this.buoy(); }
   /** Stay with the talk, but never push the first line of what he is saying out of sight: you read from its beginning. */
   follow() {
-    const f = this.feed; if (!this.pinned || !f.clientHeight || performance.now() < (this.glide || 0)) { this.auto = f.scrollTop; return this.buoy(); } const end = f.scrollHeight - f.clientHeight, row = !this.chase && this.at.get(this.reading), to = row?.isConnected ? Math.min(end, row.offsetTop - 12) : end; if (to > f.scrollTop + .5) f.scrollTop = to; this.auto = f.scrollTop; this.buoy();
+    const f = this.feed; if (!this.pinned || !f.clientHeight || performance.now() < (this.glide || 0)) { this.auto = f.scrollTop; return this.buoy(); } const end = f.scrollHeight - f.clientHeight, row = !this.chase && this.at.get(this.reading), to = row?.isConnected ? Math.min(end, row.offsetTop - 12) : end; if (this.landing ? Math.abs(to - f.scrollTop) > .5 : to > f.scrollTop + .5) f.scrollTop = to; this.auto = f.scrollTop; this.buoy();
   }
   buoy() { const f = this.feed, far = f.scrollHeight - f.scrollTop - f.clientHeight, news = this.unread, on = far > 60; this.fresh.hidden = !on; if (!on) this.unread = 0; part(this.fresh, [!!this.pen, !!news], () => [icon('down', 15), this.pen ? 'ادامه‌ش پایینه' : news ? 'پیام تازه' : 'آخرِ گفتگو']); }
   older() { this.growing = true; const f = this.feed, was = f.scrollHeight - f.scrollTop; this.pages++; this.paint(); f.scrollTop = f.scrollHeight - was; this.auto = f.scrollTop; setTimeout(() => { this.growing = false; }, 120); }
+  /** Coming back after a while: the page opens where the news begins, not at its end. */
+  news() { const k = `z|${this.since}`; if (!this.since || !this.at.has(k)) return false; Object.assign(this, { reading: k, chase: false, pinned: true, glide: 0, landing: true }); this.follow(); setTimeout(() => { this.landing = false; if (this.reading === k && !this.atEnd()) this.pinned = false; }, 1600); return true; }
+  /** Letters and pictures have taken their size. */
+  settle() { if (this.pinned) this.landing ? this.follow() : this.down(); }
   find(key) { const r = this.at.get(key); if (r) { this.pinned = false; this.glide = performance.now() + 700; r.scrollIntoView({ block: 'center', behavior: this.app.calm ? 'auto' : 'smooth' }); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); } return !!r; }
 
   /* what arrives */
@@ -55,7 +59,7 @@ export class Chat {
   tick() { this.mark(); }
   sync(v) {
     const fresh = this.id !== v.project.id; this.v = v; if (fresh) this.enter(v); const has = new Set(v.timeline.map(e => e.id).filter(Boolean)); this.sent = this.sent.filter(m => !has.has(m.id));
-    this.paint(this.signs.sync(v)); this.signs.refresh(this.list); this.questions(); this.lively(v); this.composer.sync(v); if (fresh) this.down(); else this.follow();
+    this.paint(this.signs.sync(v)); this.signs.refresh(this.list); this.questions(); this.lively(v); this.composer.sync(v); if (fresh) this.news() || this.down(); else this.follow();
   }
   /** Everything that moves with the team's steps, several times a second. */
   lively(v = this.v) {
