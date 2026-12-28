@@ -132,7 +132,7 @@ export class Practice {
   answer(s, t, images) {
     const heard = ` ${flat(t)} `, is = (...w) => w.some(x => heard.includes(flat(x))), team = (d, say) => { this.crew(s, d, 'lead', say); }, add = (title, first) => { const id = `t${Object.keys(s.tasks).length + 1}`, m = s.milestones.find(x => !this.over(s, x)) || s.milestones.at(-1); s.tasks[id] = this.piece(id, m.id, [title.slice(0, 60), t.slice(0, 160), 'small', ['همون‌طوریه که گفتی', 'چیزِ دیگه‌ای خراب نشده']]); first ? m.tasks.unshift(id) : m.tasks.push(id); this.log(s, 'add', { task: id, title: s.tasks[id].title }); }, body = t.replace(/^(یه ایراد دیدم|یه چیز تازه می‌خوام|توی نتیجه یه ایراد دیدم)\s*:?\s*/, '').trim();
     if (images.length) { add('چیزی که توی عکس نشون دادی', true); return 'عکست رو دیدم. گذاشتمش جلوی صف؛ سازنده که دستش خالی بشه اول همین رو درست می‌کنه.'; }
-    if (is('سؤال بپرس', 'سوال بپرس', 'ازم بپرس')) { const l = Object.keys(ASK), k = l[(this.asked = (this.asked ?? -1) + 1) % l.length]; setTimeout(() => this.ask(s, ...ASK[k]), 300); return 'باشه، این یکی رو تو بگو:'; }
+    if (is('سؤال بپرس', 'سوال بپرس', 'ازم بپرس')) { const l = Object.keys(ASK), k = l[(this.asked = (this.asked ?? -1) + 1) % l.length]; setTimeout(() => this.quiz(k, s), 300); return 'باشه، این یکی رو تو بگو:'; }
     const plug = this.accountsSaid(s, is); if (plug) return plug; const change = this.orders(s, t, is, team); if (change) return change;
     if (is('چرا') && is('بازرس', 'شرکت')) return 'چون مغزهای یه شرکت شبیهِ هم اشتباه می‌کنن و ایرادِ هم رو نمی‌بینن. توی یه آزمایش، بیشتر از نصفِ ایرادها رو فقط یکی از مدل‌ها پیدا کرد. برای همین سازنده و بازرس رو از دو تا شرکتِ جدا می‌ذارم.';
     if (/^(یه|یک)?\s*(سایت|اپ|اپلیکیشن|برنامه|ربات|بازی|فروشگاه)\S*\s.*(می\s?‌?خوا|بساز|لازم)/.test(t.trim())) return `«${t.trim().slice(0, 60)}» خودش یه پروژهٔ جداست و بهتره با این یکی قاطی نشه.\n\nاز بالای صفحه، کنارِ اسمِ پروژه، **پروژهٔ تازه (+)** رو بزن و همین جمله رو بنویس؛ برات یه سالنِ تازه باز می‌کنم و اول چند تا سؤالِ کوچیک می‌پرسم.`;
@@ -209,6 +209,7 @@ export class Practice {
     else if (s.id === 'cafe' && t.id === 't3') this.reply(s, `حالا مشتری واقعاً می‌تونه سفارش بده. خط رو بکش تا فرقِ قبل و بعدش رو ببینی:\n\n![قبل](files:cafe-2.png) ![بعد](files:cafe-3.png)\n\nاز این به بعد «صفحهٔ باریستا» مهم‌ترینه، چون سفارش‌ها باید به دستِ یکی برسن.`, 2600, null, [{ k: 'diff', cmd: 'git diff --stat' }, { k: 'see', what: 'look', pic: true }, { k: 'test', cmd: 'npm test', pass: 18, fail: 0, ok: true }]);
   }
   ask(s, { options = [], ...a }, then, holds) { const id = `q${s.asks.length + 1}`, q = { id, kind: 'choice', risk: null, best: null, at: Date.now(), ...a, options: options.map(([label, hint, more]) => ({ label, hint, ...more })), holds: !!holds }; Object.defineProperty(q, 'then', { value: then, enumerable: false }); s.asks.push(q); this.log(s, 'ask', { ask: id }); }
+  quiz(k, s = this.projects.cafe) { this.ask(s, ...ASK[k]); }
   /* projects */
   cafe() {
     const s = this.make({ id: 'cafe', title: 'کافه نارنج', idea: 'یه صفحه برای کافه‌م که مشتری از روی میز سفارش بده', mode: 'start', pieces: PIECES, miles: [['منویی که می‌شه ازش سفارش داد', 'زودترین چیزی که مشتری می‌تونه باهاش کار کنه', 3], ['پشتِ پیشخون', 'که سفارش‌ها به دستت برسه', 3], ['آمادهٔ مشتری واقعی', 'امن و همیشه روشن', 2]] }), T = Date.now(), back = (list, at) => { for (const x of list) x.at = at; };

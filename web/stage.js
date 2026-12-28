@@ -71,7 +71,7 @@ export class Stage {
   /** A name in the talk throws a light on the thing itself. `hold`: as long as the pointer rests on the name; otherwise for a moment. */
   point(go, hold) {
     clearTimeout(this.dim); this.over.querySelector('.cells .hot')?.classList.remove('hot'); const at = go && this.G && this.root.offsetParent ? this.where(go) : null; if (!at) { this.aim = null; this.beam.className = 'beamlight'; return; }
-    const still = !this.aim, [kind, id] = go.split('/'); this.aim = go; if (still) this.beam.style.transition = 'none'; this.shine(at); if (still) { void this.beam.offsetWidth; this.beam.style.transition = ''; } this.beam.className = `beamlight on${hold ? ' hold' : ''}`;
+    const still = !this.aim, [kind, id] = go.split('/'); this.aim = go; if (still) this.beam.style.transition = 'none'; this.shine(at); if (still) { void this.beam.offsetWidth; this.beam.style.transition = ''; } this.beam.className = `beamlight on${hold ? ' steady' : ''}`;
     if (kind === 'account') { const vn = Object.keys(this.v.power).find(k => this.v.power[k].some(a => a.id === id)), i = this.v.power[vn]?.filter(a => a.state !== 'off').findIndex(a => a.id === id) ?? -1; if (i >= 0) this.over.querySelectorAll(`.unit[data-unit="${vn}"] .cells i`)[i]?.classList.add('hot'); }
     if (!hold) { if (kind === 'member') this.mates.get(id)?.hop(); this.dim = setTimeout(() => this.point(null), 1900); }
   }
