@@ -35,7 +35,7 @@ export const wide = w => !w ? '' : w < 620 ? `گوشی (${fa(w)})` : w < 1000 ? 
 export const pathOf = url => { try { const u = new URL(url); return decodeURIComponent((u.pathname + (u.hash.length > 1 ? u.hash : '')).replace(/^\/#?\/?/, '/')) || '/'; } catch { return url || ''; } };
 /** One step in plain Farsi. `now`: what is being done; otherwise what came out of it. where: file and place, shown beside the sentence. */
 export function tell(s, given = {}, { now = !s.end } = {}) {
-  const p = s.file ? place(s.file, given) : null, at = p?.name || null, lines = [s.add && `${fa(s.add)} خطِ تازه`, s.del && `${fa(s.del)} خط برداشته`].filter(Boolean).join('، '), score = s.pass !== undefined ? s.fail ? `${fa(s.fail)} تا از ${fa(s.pass + s.fail)} تا خطا داد` : `هر ${fa(s.pass)} تا درست بود` : ''; let t, also = '';
+  const p = s.file ? place(s.file, given) : null, at = p?.name || null, lines = [s.add && `${fa(s.add)} خطِ تازه`, s.del && `${fa(s.del)} خط برداشته`, s.files?.length > 1 && `توی ${fa(s.files.length)} فایل`].filter(Boolean).join('، '), score = s.pass !== undefined ? s.fail ? `${fa(s.fail)} تا از ${fa(s.pass + s.fail)} تا خطا داد` : `هر ${fa(s.pass)} تا درست بود` : ''; let t, also = '';
   switch (s.k) {
     case 'write': t = now ? s.born ? 'یه فایلِ تازه می‌سازه' : 'داره می‌نویسه' : s.gone ? 'یه فایل رو برداشت' : s.born ? 'یه فایلِ تازه ساخت' : 'نوشت'; also = lines; break; case 'edit': t = now ? 'فایل رو عوض می‌کنه' : 'فایل رو عوض کرد'; break;
     case 'test': t = now ? 'داره تست‌ها رو می‌زنه' : s.ok === false ? 'تست زد و خطا دید' : 'تست زد'; also = score; break; case 'gate': t = now ? 'تستِ اصلی رو می‌زنه' : s.ok === false ? 'تستِ اصلی خطا داد' : 'تستِ اصلی درست بود'; also = score; break;
