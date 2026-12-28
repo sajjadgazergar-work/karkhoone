@@ -97,6 +97,19 @@ cd ~/projects/karkhoone
 
 چیزی که ساخته می‌شه توی قفسهٔ **نتیجه** زنده بازه. همون‌جا امتحانش کن.
 
+توی حرف‌های سرتیم، اسمِ هر کار و هر آدم یه دکمه‌ست: بزنی، می‌ری سراغِ خودش. لازم نیست هر بار هم چیزی بنویسی؛ جواب‌ها معمولاً دکمه، نوار یا فهرستیه که با دست مرتبش می‌کنی. هر کاری هم که به یکی سپرده بشه همون‌جا یه کارت می‌شه و جلوی چشمت پیش می‌ره.
+
+## واقعاً داره کار می‌شه؟
+
+لازم نیست حدس بزنی. کارخونه دو تا شاهد داره: گزارشی که T3 از هر قدم نگه می‌داره، و خودِ فایل‌ها.
+
+- **بالای صفحه** نوشته امروز چند خط عوض شده و آخرین خط کِی نوشته شده، با نمودارِ دقیقه‌به‌دقیقهٔ یک ساعتِ گذشته.
+- **صفحهٔ بزرگِ توی سالن** همون خط یا دستوریه که الان داره نوشته یا اجرا می‌شه.
+- **قفسهٔ زنده** هر قدمِ هر آدم رو نشون می‌ده: چی خوند، چی نوشت، چه تستی زد و چی جواب گرفت. پایینش هم دیوارِ کاشی‌هاست: هر کاشی یه فایله و اونی که تازه عوض شده روشنه.
+- **«از اول ببین»** روی هر کار، ساخته شدنش رو مثل فیلم پخش می‌کنه.
+
+هر کس فقط خط‌های خودش رو به اسمش داره. چیزی که از کارِ یکی دیگه آورده شده جدا نوشته می‌شه، و چیزی که شمرده نشده نشون داده نمی‌شه. رمزها و کلیدها هم همه‌جا پوشیده می‌شن.
+
 ## تیم رو خودت هم می‌تونی عوض کنی
 
 - **مغز یه نفر:** روش بزن و یکی دیگه انتخاب کن، یا ته سیمش رو بگیر و بکش روی یه پریز دیگه.
@@ -159,8 +172,11 @@ Karkhoone ("factory") is a page on top of [T3 Code](https://t3.codes) where a no
 - `lib/state.mjs` holds every rule; nothing changes a project except through `act()`. State is `data/projects/<id>/state.json` plus an append-only `events.jsonl`.
 - `lib/catalog.mjs` lists the brains, roles and ready-made teams; `lib/power.mjs` decides which account gets the next job, what is really left in each, and which one is switched on at a first start (`test/power.test.mjs` shows the rules).
 - `lib/live.mjs` turns T3 threads into what the page shows and keeps the lead's brain and account in line with the seat. `lib/t3.mjs` is the only place that calls T3, and only through its documented command line.
+- The proof of work has two witnesses, joined in `lib/work.mjs`. `lib/eyes.mjs` reads T3's own record (sqlite, strictly read-only; when it can't be read the page falls back to the files alone) and masks every secret before anything leaves it. `lib/disk.mjs` counts the files themselves through a private git index, so the user's repository is never touched. It also tells what was written from what was only merged in: read `joined()` before changing anything there, `test/count.test.mjs` shows the cases.
 - `lib/runner.mjs` keeps each project's result running on its own port, so the user can open it.
 - `bin/factory` is the lead's own tool. `playbook/leader.md` is his job description, `playbook/roles/` the others', `playbook/finish.md` the twelve finish-line checks. `bin/karkhoone.mjs` sets the page up and turns it on and off.
-- `web/` is plain ES modules. `practice.js` is a pretend server with the same API; `embed.css` is for showing the page inside a chat.
-- Yellow means "needs the user" and nothing else. Every movement in the hall stands for a real event.
+- `web/` is plain ES modules. The talk: `chat.js` (the feed), `rows.js` (what happened, as rows), `md.js` + `signs.js` (words that lead to the real thing), `asks.js` (one shape per kind of question), `ticket.js` (a piece at work), `smart.js` (what the page can answer or suggest by itself), `compose.js`. The proof: `now.js` (every step, and its wording), `live.js` (screens, wall of files, film). The hall: `stage.js`, `scenery.js`, `cast.js`, `truck.js`. `practice.js` and `drill.js` are a pretend server with the same API; `embed.css` is for showing the page inside a chat.
+- The lead only writes Markdown. The page decides the shape: a list of pieces becomes a board, two pictures become before and after, a question becomes buttons or a slider. Nothing in a message can run, and half-written text never shows its scaffolding (`test/talk.test.mjs`).
+- One class name means one thing. `test/style.test.mjs` fails when two parts of the page use the same name for different things.
+- Yellow means "needs the user" and nothing else. Every movement in the hall stands for a real event, and every number for something that was counted.
 - Fonts: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar), both under the SIL Open Font License (texts in `web/fonts/`).
