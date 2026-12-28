@@ -26,7 +26,8 @@ if (s.off) no('No running T3 Code server uses /home/x/.t3. Start T3 Code, then r
 const past = fs.readFileSync(path.join(home, 'calls.jsonl'), 'utf8').trim().split('\\n').map(l => JSON.parse(l).a), who = past.filter(x => ['start', 'configure'].includes(x[1])).map(x => x[x.indexOf('--provider') + 1]).pop() || null, sent = past.filter(x => x[1] === 'send').length, bad = s.error && (!s.errorOn || s.errorOn.includes(who)) ? s.error : null;
 if (a[0] === 'thread' && a[1] === 'start') say({ threadId: 'mcp:lead', runId: 'r1' });
 if (a[0] === 'thread' && a[1] === 'send') say({ runId: 'r2', delivery: 'started' });
-if (a[0] === 'thread' && a[1] === 'show') say({ thread: { id: 'mcp:lead', status: bad ? 'failed' : 'completed', providerInstanceId: who, link: 'http://localhost/x', pendingBackgroundTasks: [], runCount: 1 + sent }, error: bad, messages: [{ role: 'user', runId: 'r1', text: 'سلام' }, { role: 'assistant', runId: 'r1', text: bad && s.said || 'سلام! بگو چی بسازیم.' }] });
+if (a[0] === 'thread' && a[1] === 'show' && s.kids && s.kids[a[2]]) say({ thread: { id: a[2], status: s.kids[a[2]], providerInstanceId: who, link: 'http://localhost/k', runCount: 1 }, messages: [{ role: 'assistant', runId: 'k1', text: 'ساختم.' }] });
+if (a[0] === 'thread' && a[1] === 'show') say({ thread: { id: 'mcp:lead', status: bad ? 'failed' : 'completed', providerInstanceId: who, link: 'http://localhost/x', pendingBackgroundTasks: s.pending || [], runCount: 1 + sent }, error: bad, messages: [{ role: 'user', runId: 'r1', text: 'سلام' }, { role: 'assistant', runId: 'r1', text: bad && s.said || 'سلام! بگو چی بسازیم.' }] });
 console.log('ok');`;
 let n = 0;
 /** A machine of its own: accounts, a home folder and a factory. */
@@ -114,4 +115,10 @@ test('the lead\'s tool finds node by itself in a shell that has none', async () 
   for (const c of ['sh', 'cat', 'dirname']) fs.symlinkSync(fs.realpathSync(['/bin', '/usr/bin'].map(d => path.join(d, c)).find(f => fs.existsSync(f))), path.join(few, c));
   const call = data => spawnSync(path.join(ROOT, 'bin/factory'), ['help'], { encoding: 'utf8', env: { PATH: few, KARKHOONE_DATA: data } });
   assert.equal(fs.readFileSync(path.join(m.data, 'node'), 'utf8'), process.execPath); const r = call(m.data); assert.equal(r.status, 0, r.stderr); assert.match(r.stderr, /delegate_task/); assert.notEqual(call(path.join(m.home, 'nowhere')).status, 0);
+});
+test('a member has only reported when their own thread is over, not when the user writes something in between', async () => {
+  const all = { accounts: [account('claudeAgent', 'claude', 'Claude Max Subscription', 5)] }, helper = [{ childThreadId: 'kid-1', description: 'builder/t1 · سبد خرید' }], m = await machine({ ...all, pending: helper, kids: { 'kid-1': 'running' } }); await m.boot(); const { id } = await m.post('projects', { way: 'start', title: 'x', idea: 'y' });
+  const busy = v => v.team.find(x => x.id === 'builder').busy, reports = v => v.timeline.filter(x => x.k === 'report').length, first = await until(async () => { const v = await m.view(id); return busy(v) && v; }); assert.equal(reports(first), 0);
+  m.set({ ...all, pending: [], kids: { 'kid-1': 'running' } }); const asked = m.calls().length; await until(async () => { await m.view(id); return m.calls().slice(asked).filter(c => c.a[2] === 'kid-1').length > 1; }); const between = await m.view(id); assert.equal(reports(between), 0, 'still at work'); assert.equal(busy(between)?.at, busy(first).at, 'the clock goes on');
+  m.set({ ...all, pending: [], kids: { 'kid-1': 'completed' } }); const end = await until(async () => { const v = await m.view(id); return reports(v) && v; }); assert.equal(reports(end), 1); assert.equal(busy(end), null);
 });
