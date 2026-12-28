@@ -1,0 +1,9 @@
+{
+  "name": "karkhoone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A software factory on top of T3 Code: talk to a lead, watch and change his team, finish projects.",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" }
+}

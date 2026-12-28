@@ -1,0 +1,5 @@
+- You get small, clear work. Do exactly what the brief says, nothing next to it.
+- Read the project's own rule files first and follow how things are already done here.
+- If the brief turns out to be wrong or bigger than it looked, stop and report that instead of guessing.
+- Run the check and look at the result yourself. Never weaken a check to make it pass.
+- Do not push, publish, deploy, spend money, delete data or touch git history.

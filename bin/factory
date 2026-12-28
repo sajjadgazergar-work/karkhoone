@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+// The lead's hands. Everything it does shows up on the page. `factory help` lists the commands.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as T3 from '../lib/t3.mjs';
+import { BUSY_ADVICE, MODELS, PRESETS, ROLES, VENDORS, levelsOf } from '../lib/catalog.mjs';
+import { buildBrief, call, checkBrief, sendBrief } from '../lib/briefs.mjs';
+import { commit, diff, git, isGit, save } from '../lib/saves.mjs';
+import { DATA, ROOT, Refuse, act, gapsOf, ids, isOver, member, nowMilestone, read, readJson, settings, stash, vendorOf } from '../lib/state.mjs';
+
+const HELP = `factory [--project id] <command>       (no command: where things stand and what is due next)
+ card                  JSON on stdin: {"title","goal","who","works":[],"left":[],"no":[],"run","check","rules":[]}
+ plan                  JSON on stdin: {"milestones":[{"title","why","tasks":[{"title","plain","size":"small|normal|sensitive","done":["…"]}]}]}
+ add "title"           --plain --size --done "…" (repeat) --milestone m1
+ criteria t1           --done "…" (repeat) [--replace]
+ start t1 --by m       brief on stdin; prints the delegate_task call   [--apart] [--anyway "what changed"]
+ check t1 --by m       extra situations on stdin; prints the delegate_task call
+ send m --title "…"    any other job (read the project, research, design) on stdin; prints the delegate_task call
+ gate t1 -- cmd        runs the check and records the real result
+ criterion t1 n        --ok|--no --as m --note "…" [--file shot.png]
+ verdict t1            --pass|--fail --as m --note "…"
+ release t1            put a cancelled piece back on the shelf (not a failure)
+ back t1 --why "…"     done t1 --say "…" [--gap "…"]     block|unblock|drop t1 [--why "…"]     diff t1
+ ask "question"        --why "…" --option "label | hint" (2 to 4) --best n [--kind approval --risk publish|spend|delete|contact|access]
+ withdraw q1
+ live                  what the user opens and tries on the page; the factory keeps it on:
+                       live <folder with index.html> | live --run "npm run dev -- --port {port}" | live https://…   [--path /admin]
+                       live (alone): is it on? wakes it   live --again: restart it
+ show file.png|url     --say "…" [--task t1]      say "short line"      note "decision"
+ team                  | team set m --model x --effort y --why "…" | team add role … | team rest|wake|remove m | team preset name
+ finish                | finish <item> pass|fail|skip --note "…" [--file …]
+ save "title"          limits          plan and card also accept --file path`;
+
+const argv = process.argv.slice(2), rest = [], flag = {}, many = new Set(['option', 'done']), alone = new Set(['again', 'apart', 'ok', 'no', 'pass', 'fail', 'replace', 'json', 'help']);
+let tail = null;
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i]; if (a === '--') { tail = argv.slice(i + 1); break; }
+  if (a.startsWith('--')) { let [k, v] = a.slice(2).split(/=(.*)/s); if (alone.has(k)) flag[k] = true; else { v ??= argv[++i]; if (v === undefined) die(`--${k} needs a value.`); many.has(k) ? (flag[k] ||= []).push(v) : flag[k] = v; } } else rest.push(a);
+}
+function die(message, code = 2) { console.error(message); process.exit(code); }
+const stdin = () => { try { return fs.fstatSync(0).isCharacterDevice() ? '' : fs.readFileSync(0, 'utf8').trim(); } catch { return ''; } };
+const input = () => { const raw = flag.file ? fs.readFileSync(flag.file, 'utf8') : stdin(); if (!raw) die('Send JSON on stdin (or --file path).'); try { return JSON.parse(raw); } catch (e) { die(`That is not valid JSON: ${e.message}`); } };
+
+function project() {
+  const known = ids(); if (flag.project || process.env.KARKHOONE_PROJECT) return flag.project || process.env.KARKHOONE_PROJECT;
+  const here = fs.realpathSync(process.cwd()), hit = known.map(read).filter(s => here === s.path || here.startsWith(s.path + path.sep)).sort((a, b) => b.path.length - a.path.length)[0];
+  return hit ? hit.id : known.length === 1 ? known[0] : die(`Which project? Add --project. Known: ${known.join(', ') || 'none'}.`);
+}
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+const say = m => { const f = MODELS[m.model].facts[m.effort]; return `${m.id.padEnd(11)} ${m.state === 'on' ? '' : '(resting) '}${MODELS[m.model].name} · ${m.effort}${f ? `  [score ${f[0]}, about $${f[1]} and ${f[2]} min per piece]` : ''}`; };
+
+function due(s) {
+  const all = Object.values(s.tasks), out = [];
+  if (s.paused) return ['The user paused the factory. Answer them if they write, but start nothing.'];
+  for (const q of s.asks.filter(q => !q.answeredAt)) out.push(`Waiting for the user's answer to ${q.id}: ${q.q}`);
+  for (const t of all) {
+    if (t.status === 'building' && t.gate) out.push(t.gate.ok ? `${t.id} was built and its check passed. When ${t.by} has reported: ${t.size === 'small' ? `look at it, then \`done ${t.id}\`` : `\`check ${t.id} --by <checker>\``}.` : `${t.id}: the check failed. If ${t.by} has already reported, send it \`back\`.`);
+    else if (t.status === 'building') out.push(`${t.id} is with ${t.by} since ${ago(t.at)}. If they already reported, there is no recorded check yet.`);
+    if (t.status === 'checking') out.push(t.review ? (t.review.ok ? `${t.id} passed the independent check${gapsOf(t).length ? `, but: ${gapsOf(t).join('; ')}` : `. Look at it yourself, then \`done ${t.id}\``}.` : `${t.id} did not pass: read the findings, then \`back ${t.id} --why\`.`) : `${t.id} is being checked by ${t.checker} since ${ago(t.at)}.`);
+    if (t.status === 'blocked') out.push(`${t.id} is blocked: ${t.why}`);
+  }
+  if (!s.card.goal) out.push(s.origin === 'new' ? 'No card yet: understand the idea, ask what only they can decide, then `card` and `plan`.' : 'No card yet: read the project, run it, then `card`.');
+  else if (!all.length) out.push('No road yet: `plan`.');
+  if (!all.some(t => t.status === 'building' && !t.apart)) { const m = nowMilestone(s), next = m?.tasks.map(id => s.tasks[id]).find(t => t.status === 'todo'); if (next) out.push(`Next on the shelf: ${next.id} «${next.title}»${next.tries ? ` (came back ${next.tries}×: ${next.fails.at(-1).why})` : ''}. Hand it over with \`start ${next.id} --by …\`.`); }
+  if (!s.live && all.some(t => t.status === 'done')) out.push('The user cannot open the result yet. `factory live <folder with index.html>` or `factory live --run "…"` puts it on the page. Skip this only when there is nothing to open.');
+  if (all.length && all.every(isOver)) out.push('Everything on the road is delivered. Walk the finish line (`finish`) or ask what comes next.');
+  return out;
+}
+
+function status(id) {
+  const s = read(id), set = settings(), over = Object.values(s.tasks).filter(t => t.status === 'done').length;
+  const lines = [`PROJECT ${s.id} «${s.title}»  way in: ${s.mode}  ${s.origin === 'new' ? 'created by the factory' : 'the user\'s existing project'}`, `Folder: ${s.path}`];
+  if (isGit(s.path)) try { const b = git(s.path, ['branch', '--show-current']), n = git(s.path, ['status', '--porcelain']).split('\n').filter(Boolean).length; lines.push(`Git: branch ${b || '(detached)'}, ${n} unsaved files`); } catch {} else lines.push('Git: none (no save points until it has one)');
+  lines.push(`Your rules: ${ROOT}/playbook/leader.md (read it again if you no longer have it)`);
+  if (set.rules) lines.push('', "THE USER'S OWN RULES (always follow)", set.rules);
+  if (s.idea) lines.push('', `FIRST WORDS: ${s.idea}`);
+  const c = s.card; if (c.goal) lines.push('', 'CARD', `goal: ${c.goal}`, ...['who', 'run', 'check'].filter(k => c[k]).map(k => `${k}: ${c[k]}`), ...['works', 'left', 'no', 'rules'].filter(k => c[k]?.length).map(k => `${k}: ${c[k].join(' | ')}`));
+  if (s.notes.length) lines.push('', 'NOTES', ...s.notes.slice(-12).map(n => `- ${n.text}`));
+  if (s.live) lines.push('', `LIVE for the user: ${s.live.kind === 'run' ? `\`${s.live.cmd}\`` : s.live.kind === 'folder' ? `folder ${s.live.dir}` : s.live.url}${s.port && s.live.kind !== 'url' ? ` at http://localhost:${s.port}${s.live.path}` : ''} (\`factory live\` tells whether it is on)`);
+  const idle = Object.keys(VENDORS).filter(v => set.accounts[v] && !s.team.some(m => m.state === 'on' && vendorOf(m) === v)).map(v => VENDORS[v].en);
+  lines.push('', 'TEAM', ...s.team.map(m => `  ${say(m)}`), ...(idle.length ? [`  (${idle.join(' and ')} ${idle.length > 1 ? 'are' : 'is'} plugged in, but nobody awake uses ${idle.length > 1 ? 'them' : 'it'}. When that would help, adjust the team and tell the user why.)`] : []));
+  if (s.milestones.length) {
+    lines.push('', `ROAD (${over} of ${Object.values(s.tasks).filter(t => t.status !== 'dropped').length} delivered)`);
+    for (const m of s.milestones) { lines.push(`${m.id} ${m.title}`); for (const x of m.tasks) { const t = s.tasks[x]; lines.push(`   ${t.id} [${t.status}${t.by && t.status === 'building' ? ` ${t.by}` : ''}] ${t.title} (${t.size}${t.tries ? `, came back ${t.tries}×` : ''}${t.gap ? ', with a gap' : ''})`); } }
+  }
+  if (s.finish.length) lines.push('', `FINISH LINE: ${s.finish.filter(f => f.state === 'pass').length} of ${s.finish.length} passed`);
+  lines.push('', 'DUE', ...due(s).map(d => `- ${d}`)); return lines.join('\n');
+}
+
+const [cmd, one, two, three] = rest, id = cmd === 'help' || flag.help ? die(HELP, 0) : project(), run = (name, args) => act(id, name, args, flag.as || 'lead');
+const proof = () => flag.file ? stash(id, flag.file) : null;
+function autosave(title) { try { return save(id, title, { auto: true }).id; } catch (e) { return e instanceof Refuse ? null : (console.error(`(no save point: ${e.message.split('\n')[0]})`), null); } }
+const busy = s => { const n = Object.values(s.tasks).filter(t => t.status === 'building' || t.status === 'checking' && !t.review).length; return n >= BUSY_ADVICE ? `\nNote: ${n} members are busy. More at once usually gets slower.` : ''; };
+const handover = (s, m, o) => `Make exactly this delegate_task call now, then end your turn:\n${call(s, m, o)}`;
+
+/** Only the running factory can keep something on, so ask it. */
+async function page(what, body) { const at = readJson(path.join(DATA, 'server.json'), null); if (!at) return null; try { return await (await fetch(`http://127.0.0.1:${at.port}/api/p/${id}/${what}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-karkhoone': '1' }, body: JSON.stringify(body) })).json(); } catch { return null; } }
+
+const commands = {
+  async card() { const was = read(id).title, said = run('card', input()), s = read(id); if (s.title !== was && s.origin === 'new') await T3.nameProject(s.path, s.title).catch(() => {}); return said; }, plan: () => run('plan', input()),
+  add: () => run('add', { title: one, plain: flag.plain, size: flag.size, done: flag.done, milestone: flag.milestone }),
+  criteria: () => run('criteria', { task: one, done: flag.done, replace: flag.replace }),
+  start() {
+    const notes = stdin(), t0 = read(id).tasks[one]; if (!notes && t0 && t0.size !== 'small') throw new Refuse('Write the brief on stdin: what the user said, what exists, what must stay as it is, what is out of scope.');
+    run('start', { task: one, by: flag.by, apart: flag.apart, anyway: flag.anyway });
+    const base = autosave(`قبل از «${t0.title}»`); if (base) act(id, 'mark', { task: one, base });
+    const s = read(id), t = s.tasks[one], m = member(s, t.by); return handover(s, m, { title: `${t.id} · ${t.title}`, kind: 'implementation', file: buildBrief(s, t, [notes, flag.anyway && `What is different this time: ${flag.anyway}`].filter(Boolean).join('\n\n')), apart: t.apart }) + busy(s);
+  },
+  check() { const notes = stdin(), extra = run('check', { task: one, by: flag.by }), s = read(id), t = s.tasks[one], m = member(s, t.checker); return `${extra ? extra + '\n' : ''}${handover(s, m, { title: `${t.id} · ${t.title}`, kind: 'review', file: checkBrief(s, t, m, notes) })}`; },
+  send() { const notes = stdin(); if (!notes) throw new Refuse('Write the job on stdin.'); const job = run('send', { to: one, title: flag.title }), s = read(id), m = member(s, one), j = s.jobs.find(x => x.id === job); return handover(s, m, { title: `${j.id} · ${j.title}`, kind: m.role === 'designer' ? 'design' : 'research', file: sendBrief(s, m, j, notes) }); },
+  async gate() {
+    const t = read(id).tasks[one]; if (!t) throw new Refuse(`No piece "${one}".`); if (!tail?.length) throw new Refuse('Put the command after --, like: factory gate t1 -- npm test');
+    const line = tail.length === 1 ? tail[0] : tail.map(a => /^[\w./:=@%+,-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`).join(' '), at = Date.now(), cwd = t.apart ? process.cwd() : read(id).path;
+    const [code, out] = await new Promise(ok => { const p = spawn('bash', ['-c', line], { cwd, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15 * 60_000 }); let o = ''; const eat = d => { process.stdout.write(d); o = (o + d).slice(-20_000); }; p.stdout.on('data', eat); p.stderr.on('data', eat); p.on('close', (c, sig) => ok([c ?? 1, sig ? `${o}\n(stopped: ${sig})` : o])); });
+    const plain = out.replace(/\x1b\[[0-9;]*m/g, ''); const text = run('gate', { task: one, ok: code === 0, code, cmd: line, ms: Date.now() - at, tail: plain }); if (code) process.exitCode = 1; return text;
+  },
+  criterion: () => { if (!flag.ok && !flag.no) throw new Refuse('Say --ok or --no.'); return run('criterion', { task: one, n: Number(two), ok: !!flag.ok, note: flag.note, file: proof(), as: flag.as }); },
+  verdict: () => { if (!flag.pass && !flag.fail) throw new Refuse('Say --pass or --fail.'); return run('verdict', { task: one, pass: !!flag.pass, note: flag.note, as: flag.as }); },
+  back: () => run('back', { task: one, why: flag.why }), block: () => run('block', { task: one, why: flag.why }), unblock: () => run('unblock', { task: one }), release: () => run('release', { task: one }), drop: () => run('drop', { task: one, why: flag.why }),
+  done() { const text = run('done', { task: one, say: flag.say, gap: flag.gap }), s = read(id), t = s.tasks[one]; let hash = null; try { hash = commit(id, `${t.title}\n\n${t.say}\nPiece: ${t.id}`); } catch (e) { console.error(`(not committed: ${e.message.split('\n')[0]})`); } autosave(`بعد از «${t.title}»`); return `${text}${hash ? `\nCommitted as ${hash}.` : ''}`; },
+  diff() { const s = read(id), t = s.tasks[one] || die(`No piece "${one}".`); if (!t.base) return 'There is no save point from before this piece; use git diff in the project.'; const [stat, body] = diff(id, t.base); return `${stat}\n\n${body.length > 160_000 ? body.slice(0, 160_000) + '\n… cut here; use git diff for single files' : body}`; },
+  ask: () => run('ask', { q: one, why: flag.why, options: flag.option, best: flag.best, kind: flag.kind, risk: flag.risk, task: flag.task }), withdraw: () => run('withdraw', { ask: one }),
+  show: () => /^https?:/.test(one || '') ? run('show', { url: one, say: flag.say, task: flag.task }) : run('show', { file: stash(id, one || die('Which file?')), say: flag.say, task: flag.task }),
+  async live() {
+    if (one || flag.run) run('live', { url: one, run: flag.run, path: flag.path }); else if (!read(id).live) throw new Refuse('Nothing to open yet. `factory help` shows the three ways to use `live`.');
+    const r = await page('live', { again: !!flag.again }); if (!r) return 'Noted. The factory page is off right now; this comes on together with it.'; if (r.error) throw new Refuse(r.error);
+    if (r.state === 'failed') { process.exitCode = 1; return `It did not come up.\n${r.tail || '(it printed nothing)'}\nThe user sees that it is off. Fix the cause, then \`factory live\` again.`; }
+    return `It is on: ${r.url}\nThe user opens it on the page under «نتیجه» and can try it there. Tell them that, not the address.${r.kind === 'url' && /localhost|127\.0\.0\.1/.test(r.url) ? '\nBut the factory does not keep this address on. Better: factory live --run "…".' : ''}`;
+  },
+  say: () => run('say', { text: rest.slice(1).join(' ') }), note: () => run('note', { text: rest.slice(1).join(' ') }),
+  team() {
+    const why = flag.why; if (!one) { const s = read(id), a = settings().accounts; return `${s.team.map(say).join('\n')}\n\nPlugged in: ${Object.keys(VENDORS).map(v => `${VENDORS[v].en} ${a[v] || '(empty socket)'}`).join(', ')}\nBrains [score / $ / minutes per piece]:\n${Object.entries(MODELS).map(([k, m]) => `  ${k}${a[m.vendor] ? '' : ' (not plugged in)'}: ${levelsOf(k).map(l => `${l}${m.facts[l] ? ` ${m.facts[l].join('/')}` : ''}`).join('  ')}`).join('\n')}\nRoles: ${Object.keys(ROLES).filter(r => r !== 'lead').join(', ')}.  Ready-made: ${Object.keys(PRESETS).join(', ')}.`; }
+    if (one === 'set') return run('teamSet', { member: two, model: flag.model, effort: flag.effort, why }); if (one === 'add') return run('teamAdd', { role: two, model: flag.model, effort: flag.effort, name: flag.name, why }); if (one === 'preset') return run('teamPreset', { name: two, why });
+    const name = { rest: 'teamRest', wake: 'teamWake', remove: 'teamRemove' }[one] || die(HELP); return run(name, { member: two, why });
+  },
+  finish: () => run('finish', one ? { id: one, state: two, note: flag.note, file: proof() } : {}), save: () => { const r = save(id, one || die('Give it a short Farsi name.')); return `Saved as ${r.id}.`; },
+  async limits() { const a = settings().accounts, all = (await T3.limits()).accounts; return Object.keys(a).filter(v => a[v]).map(v => { const x = all.find(y => y.id.split(':').pop() === a[v]); return `${VENDORS[v].en} (${a[v]}): ${x?.limits?.windows?.filter(w => !/^3p/.test(w.id)).map(w => `${w.label} ${Math.round(w.usedPercent)}% used${w.resetsAt ? `, refills ${w.resetsAt.slice(0, 16)}Z` : ''}`).join('; ') || 'unknown'}`; }).join('\n'); },
+};
+try { const out = !cmd ? status(id) : commands[cmd] ? await commands[cmd]() : die(`No command "${cmd}".\n${HELP}`); if (out) console.log(out); }
+catch (e) { if (e instanceof Refuse || e instanceof T3.T3Error) die(e.message, 1); throw e; }

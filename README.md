@@ -1,0 +1,148 @@
+<div dir="rtl">
+
+# کارخونه
+
+یه تیم برنامه‌نویسیِ هوش مصنوعی که فقط با سرتیمش حرف می‌زنی. سرتیم نقشه می‌کشه، کار رو بین بقیه پخش می‌کنه، نتیجه رو امتحان می‌کنه و زنده نشونت می‌ده. لازم نیست برنامه‌نویسی بلد باشی.
+
+![سالن کارخونه](docs/karkhoone.png)
+
+## چی لازم داری؟
+
+- **[T3 Code](https://t3.codes/docs/install)** که توش وارد حداقل یکی از این‌ها شده باشی: Claude، Codex یا Antigravity (همون جمینای). یکی کافیه، دو تا بهتره.
+- **[Node.js](https://nodejs.org) نسخهٔ ۲۲ به بالا** و **[git](https://git-scm.com/downloads)**
+- **لینوکس.** روی مک و ویندوز (با WSL) هنوز امتحانش نکردیم.
+
+## نصب
+
+ساده‌ترین راه اینه که توی T3 یه گفتگو باز کنی و این رو بهش بدی:
+
+> این رو برام نصب کن: https://github.com/sajjadgazergar-work/karkhoone
+> توی `~/projects/karkhoone` کلونش کن، بعد `./karkhoone setup` رو اجرا کن. اگه چیزی کم بود کمکم کن درستش کنم.
+
+یا خودت توی ترمینال:
+
+</div>
+
+```
+git clone https://github.com/sajjadgazergar-work/karkhoone ~/projects/karkhoone
+cd ~/projects/karkhoone
+./karkhoone setup
+```
+
+<div dir="rtl">
+
+آخرش یه آدرس بهت می‌ده که معمولاً `http://localhost:4747` ـه.
+
+## بازش کن
+
+1. توی T3 یه گفتگو باز کن. هر کدوم باشه فرقی نداره.
+2. از پنل سمت راست **Browser** رو بزن.
+3. همون آدرس رو بنویس.
+
+روی لینوکس هر بار که وارد کامپیوترت بشی، کارخونه هم خودش روشن می‌شه. اگه T3 روی یه سرور باشه، از گوشی هم با مرورگرِ خود T3 باز می‌شه.
+
+## تیمت با حساب‌های خودت چیده می‌شه
+
+کارخونه بار اول حساب‌هات رو از T3 پیدا می‌کنه و از هر شرکت اونی رو وصل می‌کنه که جای خالیش بیشتره. تیم هم با همون‌ها چیده می‌شه:
+
+| حساب‌هایی که داری | سرتیم | سازنده | بازرس |
+|---|---|---|---|
+| فقط Claude | Opus | Sonnet | Opus |
+| فقط Codex | Astra | Astra | Sol |
+| فقط Antigravity | Gemini | Gemini | Gemini |
+| Claude و Codex | Opus | Astra | Opus |
+| Claude و Antigravity | Opus | Sonnet | Gemini |
+| Codex و Antigravity | Astra | Astra | Gemini |
+| هر سه | Opus | Astra | Gemini |
+
+همه‌ش رو می‌تونی عوض کنی، یا به سرتیم بگی خودش عوض کنه. حساب تازه‌ای هم که به T3 اضافه کنی این‌جا پیداش می‌شه. بقیهٔ شرکت‌هایی که T3 داره (مثل Grok و Copilot) فعلاً توی تیم نیستن.
+
+## از کجا شروع کنم؟
+
+سه تا در داری:
+
+- **یه ایدهٔ نو:** بنویس چی توی سرته. سرتیم چند تا سؤال کوتاه می‌پرسه و نقشه می‌ده.
+- **ادامهٔ یه پروژه:** یکی از پروژه‌هات رو انتخاب کن. سرتیم می‌خوندش، راهش می‌ندازه و می‌گه کجای کاری.
+- **تموم کردنِ یه پروژه:** برای وقتی که تقریباً آماده‌ست ولی گیر کرده. ۱۲ تا چیز یکی‌یکی ثابت می‌شه: کار می‌کنه؟ امنه؟ پشتیبان داره؟
+
+اگه می‌خوای اول دستت راه بیفته، از `···` بالای صفحه **حالت تمرینی** رو بزن. اون‌جا همه‌چیز نمایشیه و سهمیه مصرف نمی‌شه.
+
+## به سرتیم چی بگم؟
+
+هر چی، با زبون خودت:
+
+- «الان کجاییم؟»
+- «یه ایراد دیدم: دکمهٔ ثبت روی گوشی کار نمی‌کنه» (عکس هم می‌تونی بفرستی)
+- «تیم رو برای این کار تنظیم کن و بگو چرا»
+- «سهمیه‌م کمه، تیم رو سبک کن»
+- «بریم سراغ خط پایان»
+
+چیزی که ساخته می‌شه توی قفسهٔ **نتیجه** زنده بازه. همون‌جا امتحانش کن.
+
+## تیم رو خودت هم می‌تونی عوض کنی
+
+- **مغز یه نفر:** روش بزن و یکی دیگه انتخاب کن، یا ته سیمش رو بگیر و بکش روی یه پریز دیگه.
+- **آدم جدید:** روی یه میز خالی بزن.
+- **حساب:** روی پریز پایین سالن بزن و انتخاب کن کدوم حساب وصل باشه.
+- **پشیمون شدی؟** توی تب «تیم» دکمهٔ «تیم رو برگردون به قبل» هست.
+
+معنی شکل‌ها و رنگ‌ها: `···` ← «توی سالن چه خبره؟»
+
+## قول‌هایی که کارخونه می‌ده
+
+- **«تموم شد» یعنی مدرک داره.** هر کار شرط‌های آماده بودن داره و تا تک‌تکشون ثابت نشن، تحویل حساب نمی‌شه.
+- **بازرس از یه شرکت دیگه‌ست** که اشتباه سازنده رو تکرار نکنه. فقط وقتی یه شرکت وصل باشه، این ممکن نیست.
+- **بعد از سه بار نشدن می‌ایسته** و ازت می‌پرسه. الکی سهمیه نمی‌سوزونه.
+- **قبل از هر کار یه نسخه نگه می‌داره** که بتونی برگردی.
+- **انتشار، خرج کردن پول، پاک کردن داده و پیام دادن به بقیه** فقط با اجازهٔ تو.
+- **خودش سراغ حساب بعدی نمی‌ره.** اگه سهمیه تموم بشه می‌گه کِی پر می‌شه و چه راه‌هایی داری.
+
+## چیزهایی که باید بدونی
+
+- تیم توی T3 با تنظیم **Full access** کار می‌کنه، که پیش‌فرضِ خود T3 هم هست. اگه عوضش کرده باشی (Settings → Threads → New threads → Permissions)، برای هر قدم ازت اجازه می‌خواد.
+- برگشتن به نسخهٔ قبلی فقط **فایل‌ها** رو برمی‌گردونه، نه اطلاعاتی که توی پایگاه‌داده ذخیره شده.
+- «نگه‌دار» چند ثانیه طول می‌کشه، چون سرتیم باید به بقیه بگه دست بکشن.
+- صفحه فقط برای کاربرِ خودت روی همون کامپیوتر باز می‌شه. جلوی مدیرِ سیستم (کسی که `sudo` داره) رو نمی‌گیره.
+- حرف‌ها و کارهای تیم توی خود T3 هم هست. اگه صفحه یه روز باز نشد، از همون‌جا ادامه بده.
+
+## خاموش و روشن
+
+</div>
+
+```
+./karkhoone start      # روشن
+./karkhoone stop       # خاموش
+./karkhoone restart
+./karkhoone status     # روشنه؟ T3 و حساب‌ها رو می‌بینه؟
+./karkhoone log        # اگه مشکلی بود
+./karkhoone remove     # دیگه خودش روشن نشه؛ پروژه‌هات می‌مونن
+```
+
+<div dir="rtl">
+
+نسخهٔ تازه: `git pull` و بعد `./karkhoone restart`
+
+</div>
+
+---
+
+## In English
+
+Karkhoone ("factory") is a page on top of [T3 Code](https://t3.codes) where a non-programmer talks to one lead agent. The lead plans, hands pieces of work to a small team, has them checked by a brain from another company, and shows the running result. The page is in Persian; you can write to the lead in any language.
+
+**You need:** T3 Code signed in to at least one of Claude, Codex or Antigravity, plus Node.js 22+ and git. Tested on Linux only.
+
+**Install:** clone it, run `./karkhoone setup`, and open the address it prints in T3 Code's own browser (right panel → Browser). On the first start it plugs in the accounts it finds in T3 and builds a team from them.
+
+### For an agent working on this code
+
+- No dependencies. `npm test` runs everything in a few seconds; `test/friend.test.mjs` has a pretend `t3` for other people's machines.
+- `server.mjs` serves the page and a small JSON + SSE API on 127.0.0.1. `lib/door.mjs` decides who may come in (kernel uid of the caller on Linux, host, same origin). One factory per data folder; the address is in `data/server.json`.
+- `lib/state.mjs` holds every rule; nothing changes a project except through `act()`. State is `data/projects/<id>/state.json` plus an append-only `events.jsonl`.
+- `lib/catalog.mjs` lists the brains, roles and ready-made teams; `lib/power.mjs` decides which account is plugged in on a first start.
+- `lib/live.mjs` turns T3 threads into what the page shows and keeps the lead's brain and account in line with the seat. `lib/t3.mjs` is the only place that calls T3, and only through its documented command line.
+- `lib/runner.mjs` keeps each project's result running on its own port, so the user can open it.
+- `bin/factory` is the lead's own tool. `playbook/leader.md` is his job description, `playbook/roles/` the others', `playbook/finish.md` the twelve finish-line checks. `bin/karkhoone.mjs` sets the page up and turns it on and off.
+- `web/` is plain ES modules. `practice.js` is a pretend server with the same API; `embed.css` is for showing the page inside a chat.
+- Yellow means "needs the user" and nothing else. Every movement in the hall stands for a real event.
+- Fonts: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar), both under the SIL Open Font License (texts in `web/fonts/`).

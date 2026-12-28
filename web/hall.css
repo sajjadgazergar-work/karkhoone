@@ -1,0 +1,70 @@
+/* The hall: walls, desks, belt, people. Colour rules: a vendor's colour means "this brain", yellow means "needs you". */
+.hall{position:relative;overflow:hidden;border-radius:20px;isolation:isolate;background:var(--wall);user-select:none;-webkit-user-select:none}
+.scene{display:block;width:100%;font-family:Lalezar,Vazirmatn,sans-serif}
+.scene text{fill:var(--dim);font-size:12px;text-anchor:middle}
+.wall{fill:var(--wall)}.wall.low{fill:var(--wall2)}.cellar{fill:var(--cellar)}
+.brick{stroke:var(--brick);stroke-width:7;fill:none;opacity:.75}
+.slab{fill:url(#kashi)}.k0{fill:var(--tile)}.k1{fill:var(--tile2)}.k2{fill:var(--tile3)}.edge{stroke:var(--edge);stroke-width:2;fill:none}
+.cord{stroke:var(--edge);stroke-width:1.5;fill:none}
+/* windows */
+.glassy{opacity:.66;stroke:none}[data-sky=night] .glassy{opacity:.42}[data-sky=dusk] .glassy{opacity:.6}
+.lattice path{fill:none;stroke:var(--wood);stroke-width:3.4;stroke-linejoin:round}
+.sun{fill:#ffe39a}.moon{fill:#f3efdd}.scene .star{fill:#fff;opacity:.8}.cloud{fill:#fff;opacity:.85}
+.ray{fill:#fff;opacity:.05}[data-sky=night] .ray{opacity:0}[data-sky=dusk] .ray{fill:#ffb27a;opacity:.07}
+/* things on the wall */
+.tv{fill:#0d0c12;stroke:var(--edge);stroke-width:1.5}.tvin{fill:#1d1b26}
+.wallclock circle{fill:var(--plate);stroke:var(--wood);stroke-width:3}.wallclock path{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;fill:none}.wallclock .dot{fill:var(--ink);stroke:none}
+.s-lamp{stop-color:var(--lamp)}.lamp .cone{opacity:0;transition:opacity .5s}.lamp.on .cone{opacity:1}.shade2{fill:var(--metal2)}.bulb{fill:var(--edge);transition:fill .4s}.lamp.on .bulb{fill:var(--lamp)}
+.sign rect{fill:var(--plate);stroke:var(--edge)}.scene .sign text{fill:var(--ink);font-size:13px}
+/* the cat: asleep means nobody is working */
+.cat{--fur:#e79a4b;--fur2:#c9772c;cursor:pointer}.cat .f{fill:var(--fur)}.cat .f2{fill:var(--fur2)}.cat .l{fill:none;stroke:#3a2415;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.cat .p{fill:#2a1a10}.cat .b{fill:#fff3e2}.cat .tail{fill:none;stroke:var(--fur2);stroke-width:5.5;stroke-linecap:round}.cat .up,.cat[data-nap] .nap{display:block}.cat .nap,.cat[data-nap] .up{display:none}
+.cat .up .tail{transform-origin:15px -3px;animation:tail 2.6s ease-in-out infinite alternate}.cat .nap .bod{transform-origin:0 0;animation:nap 3.4s ease-in-out infinite}.cat .z{display:block;font-size:13px!important;animation:zed 3.4s ease-in-out infinite}.cat .blink{animation:blink 4.6s infinite}@keyframes tail{to{transform:rotate(14deg)}}@keyframes nap{50%{transform:scaleY(1.05)}}@keyframes blink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}.cat .blink{transform-box:fill-box;transform-origin:center}
+/* desks */
+.desk .front{fill:var(--desk)}.desk .top{fill:var(--desktop)}.desk.empty .front{fill:color-mix(in oklab,var(--wall) 84%,transparent);stroke:var(--edge);stroke-width:1.5;stroke-dasharray:5 5}.desk.empty .top{fill:var(--desk);opacity:.6}
+.tea{fill:#e9e2d6;stroke:#b9ad9a;stroke-width:1}.steam{stroke:var(--dim);stroke-width:1.6;fill:none;stroke-linecap:round;opacity:.5;animation:steam 3.2s ease-in-out infinite}.leaf{fill:#4fa36c}.pot{fill:#c9713f}
+@keyframes steam{0%,100%{transform:translateY(0);opacity:.15}50%{transform:translateY(-3px);opacity:.6}}
+/* shelf, belt, gate, delivery */
+.shelf rect,.pallet rect{fill:var(--wood2)}.shelf path,.pallet path{stroke:var(--wood);stroke-width:4;fill:none;stroke-linecap:round}.scene .more{font-size:12px}
+.track{fill:none;stroke:var(--belt);stroke-width:13;stroke-linecap:round;stroke-linejoin:round}.tread{fill:none;stroke:var(--tread);stroke-width:7;stroke-dasharray:2 13;stroke-linejoin:round}
+.rolling .tread{animation:roll .42s linear infinite}.rolling.backwards .tread{animation-direction:reverse}@keyframes roll{to{stroke-dashoffset:-15}}
+.gate .frame{fill:var(--metal);stroke:var(--edge);stroke-width:1.5}.gate .void{fill:#0b0a10}.gate .head{fill:var(--metal2);stroke:var(--edge);stroke-width:1.5}
+.gate .led{fill:#5d586c;transition:fill .2s}.gate .mark{stroke:#aaa3ba;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.gate .scan{stroke:#ff5468;stroke-width:2;opacity:0;stroke-linecap:round}
+.gate[data-lamp=busy] .led{fill:var(--need);animation:pulse .5s infinite alternate}.gate[data-lamp=busy] .scan{opacity:.95}.gate[data-lamp=ok] .led{fill:var(--ok)}.gate[data-lamp=ok] .mark{stroke:var(--ok)}.gate[data-lamp=bad] .led{fill:var(--bad)}.gate[data-lamp=bad] .mark{stroke:var(--bad)}
+@keyframes pulse{to{opacity:.35}}
+/* power */
+.wire .cable{fill:none;stroke:color-mix(in oklab,var(--c),var(--cellar) 46%);stroke-width:3;stroke-linecap:round}.wire .pulse{fill:none;stroke:color-mix(in oklab,var(--c),#fff 40%);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:3 26;opacity:0}.wire .end{fill:var(--c)}
+.wire.live .cable{stroke:var(--c)}.wire.live .pulse{opacity:1;animation:flow .9s linear infinite}@keyframes flow{to{stroke-dashoffset:29}}
+.wire.dead .cable{stroke:var(--edge);stroke-dasharray:5 6}.wire.dead .end{fill:var(--edge)}.wire.held .cable{stroke:var(--c);stroke-width:4.5}.wire.held .end{fill:var(--c);stroke:#fff;stroke-width:2}
+/* pieces of work */
+.box{cursor:pointer}.box .card{fill:var(--box);stroke:var(--box2);stroke-width:1.4}.box .lid{stroke:var(--box2);stroke-width:1.4}.box .tape{fill:#fff;opacity:.36}.box .stripe{stroke:var(--bad);stroke-width:3;stroke-dasharray:4 3}
+.box .tick,.box .hey{display:none}.box.done .tick{display:block}.box .tick circle{fill:var(--ok)}.box .tick path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.box.lost .hey{display:block}.box .hey circle{fill:var(--need)}.box .hey path{stroke:#251c00;stroke-width:2.2;stroke-linecap:round}.box.again .card{stroke:var(--bad);stroke-width:2}
+.box .pips circle{fill:var(--edge);transition:fill .3s}.box .pips .ok{fill:var(--ok)}.box .pips .bad{fill:var(--bad)}.box.hidden{display:none}.box:hover .card{filter:brightness(1.08)}
+.plane{fill:var(--c);stroke:#0003;stroke-width:.6}
+/* people */
+.s-c{stop-color:var(--c)}.s-hi{stop-color:color-mix(in oklab,var(--c),#fff 26%)}
+.mate,.face{--gear:#2a2534;--gear2:#f8efe0;--pupil:#1b1723}.mate.builder,.face.builder{--gear:#fbf1de;--gear2:#e3d0ac}.mate.guard,.face.guard{--gear:#2b3353;--gear2:#1b2139}.mate.designer,.face.designer{--gear:#43304f}
+.shade{fill:none;stroke:#000;opacity:.13}.shine{fill:#fff;opacity:.42}.pad{fill:#000;opacity:.22}
+.mate .w,.face .w{fill:#fff}.pu circle{fill:var(--pupil)}.pu .glint{fill:#fff}.shut path,.glad path,.brows path,.mouth{fill:none;stroke:var(--pupil);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.brows path{stroke-width:3.4}.shut,.glad,.brows{display:none}.mouth{stroke-width:2.6;transform-box:fill-box;transform-origin:50% 0}
+.in{fill:var(--gear)}.in2{fill:var(--gear2)}.ln{fill:none;stroke:var(--gear);stroke-linecap:round;stroke-linejoin:round}.lnw{fill:none;stroke:#fff;stroke-linecap:round;opacity:.85}.wood{fill:none;stroke:#a87447;stroke-linecap:round}.glass{fill:#bfe6ff;opacity:.4}.beam{fill:#ffe39a;opacity:.32}.mate .star,.face .star{fill:#ffd25a;opacity:1}.mate .tip{fill:#ff7a6b}
+.bead{fill:color-mix(in oklab,var(--c),#fff 35%)}.z{display:none;fill:var(--dim);font-size:22px!important}.arm{fill:none;stroke:color-mix(in oklab,var(--c),#000 16%);stroke-width:6.4;stroke-linecap:round}.hand{fill:color-mix(in oklab,var(--c),#fff 16%);stroke:color-mix(in oklab,var(--c),#000 20%);stroke-width:1.2}
+.hands .tool .in{fill:#8f8a9e}.hands .tool .in2{fill:#c9c4d6}.hands .tool .ln{stroke:#8f8a9e}.hands.lead .tool .in{fill:#2f2a3a}.hands.researcher .tool .in{fill:#7a5fd0}.hands.designer .tool .tip{fill:#ffcf5a}
+.hands .ask{display:none}.ask .cloth{fill:var(--need);stroke:#0002}[data-mood=ask] .ask{display:block}[data-mood=ask] .tool,[data-mood=sleep] .tool,[data-mood=sad] .tool,[data-mood=think] .tool{display:none}
+[data-mood=work] .brows{display:block}[data-mood=sleep] .eyes,[data-mood=glad] .eyes{display:none}[data-mood=sleep] .shut,[data-mood=glad] .glad{display:block}[data-mood=sleep] .z{display:block;animation:zed 2.8s ease-in-out infinite}.mate[data-mood=sleep] .body,.hands[data-mood=sleep]{filter:saturate(.45) brightness(.86)}[data-mood=sad] .body,.hands[data-mood=sad]{filter:saturate(.25)}
+[data-mood=sad] .mouth{transform:scaleY(-1)}[data-talk] .mouth{fill:#4a1626;transform:scaleY(1.9)}@keyframes zed{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(9px,-15px)}}
+.prop{transform-origin:0 -70px;transform-box:view-box}
+/* what you can touch */
+.hall>.over{position:absolute;inset:0;pointer-events:none}.hall>.over>*{pointer-events:auto;position:absolute}
+.seat{display:flex;align-items:flex-end;justify-content:center;padding:0 0 5px;background:none;border:0;border-radius:14px;color:inherit;cursor:pointer;text-align:center}
+.plate{display:grid;gap:0;max-width:100%;padding:1px 6px;line-height:1.28;border-radius:7px;transition:background .15s}.plate b{font-size:12.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plate small{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.seat[data-mood=work] small{color:var(--ok)}.seat[data-mood=ask] small{color:var(--need-ink);font-weight:650}.seat[data-mood=sad] small{color:var(--bad)}.seat:hover .plate{background:#ffffff14}
+.seat.empty{flex-direction:column;align-items:center;gap:8px;opacity:.72;transition:opacity .15s}.seat.empty:hover,.seat.empty:focus-visible{opacity:1}.seat.empty b{font-weight:500;color:var(--dim)}.plus{display:grid;place-items:center;width:34px;height:34px;margin-top:auto;border:1.5px dashed var(--line2);border-radius:50%;color:var(--dim);background:color-mix(in oklab,var(--wall) 80%,transparent)}
+.plug{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none}.plug::after{content:'';position:absolute;inset:7px;border-radius:50%;box-shadow:0 0 0 0 var(--ink);transition:box-shadow .15s}.plug:hover::after,.plug:focus-visible::after{box-shadow:0 0 0 3px var(--ink)}.plugging,.plugging *{cursor:grabbing!important}
+.unit{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;gap:1px 9px;align-items:center;height:66px;padding:8px 11px;text-align:start;color:var(--ink);background:var(--unit);border:1.5px solid color-mix(in oklab,var(--c),var(--cellar) 55%);border-radius:14px;cursor:pointer;transition:border-color .15s,transform .15s}.unit:hover{border-color:var(--c)}.unit.aim{border-color:var(--c);transform:translateY(-4px) scale(1.03)}.plugging .unit{border-style:dashed;border-color:var(--c)}
+.unit>b{font:400 15px/1.2 Lalezar,Vazirmatn,sans-serif;color:var(--c-ink,var(--ink))}.holes{grid-row:1/3;display:grid;grid-auto-flow:column;gap:5px;place-content:center;width:36px;height:36px;border-radius:50%;background:color-mix(in oklab,var(--c),#000 10%);box-shadow:inset 0 0 0 3px #0002}.holes i{width:5px;height:12px;border-radius:3px;background:#0b0a10}.unit.empty .holes{background:var(--edge)}.unit em{font-style:normal;font-size:11.5px;color:var(--dim)}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center}.bars small{font-size:10px;line-height:1.2;color:var(--dim)}.bar{display:block;height:5px;border-radius:3px;background:var(--track);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .6s}.bar.low i{background:var(--bad)}
+.screen{padding:0;border:0;border-radius:5px;overflow:hidden;background:#1d1b26;cursor:pointer}.screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}.screen .onair{position:absolute;inset-block-start:5px;inset-inline-start:5px;display:flex;align-items:center;gap:4px;padding:1px 7px;font-size:9.5px;font-style:normal;font-weight:600;line-height:1.7;color:#fff;background:#14122ad9;border-radius:9px}.screen .onair::before{content:'';width:5px;height:5px;border-radius:50%;background:#3ddc84}.screen .wait{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;align-content:center;gap:7px 5px;height:100%}.screen .wait i{width:6px;height:6px;border-radius:50%;background:#5d586c}.screen .wait em{grid-column:1/4;font-style:normal;font-size:10px;color:#a39eb2;padding:0 6px}
+.bubble{position:absolute;padding:8px 13px;font-size:13.5px;line-height:1.55;color:var(--say-ink);background:var(--say);border-radius:15px 15px 4px 15px;box-shadow:0 5px 18px #0003;pointer-events:none;text-wrap:pretty}.bubble.pop{animation:pop .42s cubic-bezier(.3,1.5,.5,1)}@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.9)}}
+.hint{position:absolute;top:0;left:0;z-index:3;max-width:230px;padding:5px 10px;font-size:12px;line-height:1.5;color:var(--say-ink);background:var(--say);border-radius:9px;pointer-events:none}
+.hall.paused .scene{filter:saturate(.72) brightness(.86)}.hall button:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+@media (max-width:640px){.plate b{font-size:11.500px}.plate small{font-size:10px}.unit{padding:7px 8px;column-gap:7px}.holes{width:28px;height:28px}.holes i{height:9px;width:4px}.bubble{font-size:12.500px;padding:6px 11px}}
+@media (prefers-reduced-motion:reduce){.hall *{animation:none!important;transition:none!important}}
