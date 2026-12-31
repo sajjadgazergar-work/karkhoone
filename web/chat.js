@@ -14,7 +14,7 @@ import { $, $$, clamp, clock, fa, h, icon, keep, part, settle, span, ticks } fro
 import { teamWords, told } from './words.js';
 
 const ROWS = 70, AWAY = 10 * 60_000, SIZES = [13.5, 14.5, 15.5, 17, 19], FARSI = /[\u0600-\u06ff]/, dirOf = t => FARSI.test(t) || !/[a-z]/i.test(t) ? 'rtl' : 'ltr', esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const MARK = { power: 'plug', live: 'eye', finish: 'flag', save: 'save', pause: 'pause', resume: 'play', restore: 'undo', team: 'team', plan: 'flag', ask: 'chat', drop: 'x' };
+const MARK = { power: 'plug', again: 'plug', live: 'eye', finish: 'flag', save: 'save', pause: 'pause', resume: 'play', restore: 'undo', team: 'team', plan: 'flag', ask: 'chat', drop: 'x' };
 const PIC = f => /\.(mp4|webm)$/i.test(f), copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = h('textarea', { value: t, style: { position: 'fixed', opacity: 0 } }); document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } };
 
 export class Chat {
