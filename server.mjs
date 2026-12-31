@@ -87,6 +87,8 @@ const does = {
     const quote = one(at.quote, 600); if (quote) machine.push(`The user is talking about this part of the page: «${quote}»`);
     if (b.ask) { const q = act(id, 'answer', { ask: b.ask, text: text || '(عکس)', option: b.option }, 'user'); machine.push(`This answers ${q.id}: «${q.q}»${q.kind === 'approval' ? ' (approval)' : ''}`); } await l.tell(text || 'این عکس رو ببین.', { machine, id: b.cid, about: quote || (c ? path.posix.basename(spot) : at.show && seen?.title), pics });
   },
+  /** The user changed one of their own earlier messages. */
+  async edit(id, b) { try { return await live(id, push).edit(String(b.run || ''), Number(b.i), b.text); } catch (e) { throw e instanceof Refuse ? e : new Refuse(e.message); } },
   async team(id, b) { if (!TEAM.has(b.op)) throw new Refuse('؟'); act(id, b.op, b, 'user'); const l = live(id, push); l.due = 0; },
   async pause(id, b) { act(id, 'pause', { on: !!b.on }, 'user'); const s = read(id); if (s.leader.thread) await live(id, push).tell('', { machine: [b.on ? 'The user pressed pause. Cancel every running member now with task_cancel, put their pieces back with `factory release`, start nothing new, and say in one Farsi line where things stopped.' : 'The user pressed continue. Run `factory` and go on from where things stopped.'], show: '' }); },
   async wake(id) { live(id, push).memo.hops = []; await live(id, push).tell('', { machine: ['The page noticed that work stands still although pieces are marked as in progress. Run `factory`, compare it with your running members, and get things moving again. Tell the user in one Farsi line what happened.'], show: '' }); },
