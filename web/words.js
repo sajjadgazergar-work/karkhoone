@@ -9,15 +9,18 @@ export const SIZES = { small: 'کوچیک', normal: 'معمولی', sensitive: '
 export function told(e, v) {
   const n = who(v, e.member), t = q(e.title);
   switch (e.kind) {
-    case 'start': return `${n} ${e.again ? 'دوباره ' : ''}رفت سراغ ${t}${via(e)}`; case 'send': return `${n} رفت دنبالِ ${t}${via(e)}`; case 'check': return `${t} رفت پیش ${n} که امتحانش کنه${via(e)}`; case 'again': return `${n} با ${lat(e.label || 'یه حسابِ دیگه')} از همون‌جا ادامه می‌ده: ${t}`; case 'power': return powerWords(e);
+    case 'start': return `${n} ${e.again ? 'دوباره ' : ''}رفت سراغ ${t}${via(e)}`; case 'send': return `${n} رفت دنبالِ ${t}${via(e)}`; case 'check': return `${t} رفت پیش ${n} که امتحانش کنه${via(e)}`; case 'again': return e.auto ? moveWords(e, n, t) : `${n} با ${lat(e.label || 'یه حسابِ دیگه')} از همون‌جا ادامه می‌ده: ${t}`; case 'power': return powerWords(e);
     case 'gate': return e.ok ? `${t} توی تست خودکار درست جواب داد` : `${t} توی تست خودکار ایراد داشت`; case 'verdict': return `${n} ${e.ok ? 'قبولش کرد' : 'ایراد گرفت'}: ${e.note}`;
-    case 'back': return `${t} برگشت توی صف: ${e.why}`; case 'report': return e.cut ? `${{ limit: 'سهمیهٔ', held: 'شرکتِ حسابِ', signin: 'ورودِ', model: 'اجازهٔ مغزِ' }[e.cut]} ${e.label ? lat(e.label) : 'حساب'} وسطِ کارِ ${n} ${e.cut === 'held' ? 'جلوش رو گرفت' : 'تموم شد'}` : e.failed ? `${n} نیمه‌کاره موند (${e.failed})` : `${n} بعد از ${span(e.ms)} گزارش داد`; case 'release': return `${t} برگشت توی صف`;
+    case 'back': return `${t} برگشت توی صف: ${e.why}`; case 'report': return e.cut ? `${{ limit: 'سهمیهٔ', held: 'شرکتِ حسابِ', signin: 'ورودِ', model: 'اجازهٔ مغزِ', provider: 'سرویسِ' }[e.cut]} ${e.label ? lat(e.label) : 'حساب'} وسطِ کارِ ${n} ${e.cut === 'held' ? 'جلوش رو گرفت' : 'تموم شد'}` : e.failed ? `${n} نیمه‌کاره موند (${e.failed})` : `${n} بعد از ${span(e.ms)} گزارش داد`; case 'release': return `${t} برگشت توی صف`;
     case 'done': return `${t} تحویل شد`; case 'block': return `${t} منتظره: ${e.why}`; case 'unblock': return `${t} دوباره راه افتاد`; case 'drop': return `${t} از برنامه رفت`; case 'first': return `${t} اومد جلوی صف`; case 'add': return `${t} به برنامه اضافه شد`;
     case 'plan': return e.first ? 'نقشهٔ راه کشیده شد' : 'نقشهٔ راه عوض شد'; case 'live': return 'نسخهٔ زنده آماده‌ست'; case 'show': return `سرتیم یه عکس نشون داد: ${e.say}`; case 'ask': return 'سرتیم یه سؤال پرسید'; case 'answer': return `جواب دادی: ${e.text}`; case 'withdraw': return 'سرتیم سؤالش رو پس گرفت';
     case 'criterion': return `${e.ok ? 'ثابت شد' : 'هنوز نه'}: ${e.text}`; case 'finish': return e.op === 'item' ? `خط پایان، ${{ pass: 'قبول', fail: 'رد', skip: 'لازم نیست', open: 'باز' }[e.state]}: ${e.title}` : 'خط پایان باز شد';
     case 'save': return `نسخه ذخیره شد: ${e.title}`; case 'restore': return `فایل‌ها برگشت به ${q(e.title)}`; case 'pause': return 'کارخونه رو نگه داشتی'; case 'resume': return 'کارخونه دوباره راه افتاد'; case 'card': return 'شناسنامهٔ پروژه به‌روز شد'; case 'note': return `سرتیم یادداشت کرد: ${e.text}`; case 'say': return e.text; case 'photo': return 'عکس فرستادی'; case 'team': return teamWords(e); default: return '';
   }
 }
+/** The factory moved somebody by itself: what stopped, and where the work went on. */
+const STOPPED = { limit: a => `سهمیهٔ ${a} تموم شد`, held: a => `شرکتِ ${a} جلوش رو گرفت`, signin: a => `${a} از T3 بیرون افتاد`, model: a => `${a} به این مغز دسترسی نداشت`, provider: a => `سرویسِ ${a} خطا داد` };
+export const moveWords = (e, n, t) => `${(STOPPED[e.why] || STOPPED.limit)(lat(e.from || 'حساب'))}؛ ${n} خودکار رفت روی ${lat(e.label || 'یه حسابِ دیگه')}${e.cross && e.brain ? ` (با ${lat(e.brain)})` : ''} و از همون‌جا ادامه می‌ده: ${t}`;
 const via = e => e.label ? ` · ${lat(e.label)}` : '', few = l => l.length > 3 ? `${fa(l.length)} حساب` : l.map(lat).join(' و ');
 function powerWords(e) {
   if (e.lead) return `${e.state === 'rest' ? `${lat(e.from)} تموم شد؛ ` : ''}سرتیم رفت روی ${lat(e.lead)}`;

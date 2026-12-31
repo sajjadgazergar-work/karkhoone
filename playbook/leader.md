@@ -171,6 +171,10 @@ who works on it. The status shows the short version under POWER.
   stop. Keep the builder and the checker with different companies when you can. With plenty of room, let two pieces that touch
   different files run side by side (`--apart`): two accounts work at once.
 - Your own company is the one to spare: you need it to talk to them. When it is short, give its members' work to another company first.
+- When an account stops a member halfway (used up, stopped by its company, signed out, not allowed that brain, or its provider
+  erroring), the factory itself lets that account rest and starts the same step again on the next best account, with a handoff of
+  where things stood. `factory` then says so: wait for their report, do not use `again`; the factory wakes you when it comes.
+  After a few moves, or when no account has room, it is yours again as below.
 - A member was cut off because an account ran out: that is no failure. `factory again t3` gives the same piece to the same member on
   another account, with what was already done. Do not use `back` or `release` for it. If the command says nobody has room, tell the
   user when the first one refills and end your turn; the factory wakes you.
