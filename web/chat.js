@@ -23,7 +23,7 @@ export class Chat {
     this.more = h('button.older', { type: 'button', hidden: true, onclick: () => this.older() }, icon('up2', 15), 'قبلی‌ها'); this.list = h('div.rows'); this.now = h('div.row.t-think', { hidden: true }); this.asks = h('div.asks'); this.lane = h('div.lane', this.more, this.list, this.now, this.asks);
     this.feed = h('div.feed', { role: 'log', 'aria-label': 'گفتگو با سرتیم', 'aria-live': 'off', tabIndex: 0 }, this.lane); this.fresh = h('button.fresh', { type: 'button', hidden: true, onclick: () => { this.chase = true; this.down(true); } }); this.heard = h('div.sr', { 'aria-live': 'polite' });
     this.lift = h('button.lift', { type: 'button', hidden: true, onpointerdown: e => e.preventDefault(), onclick: () => { const t = this.lifted; getSelection()?.removeAllRanges(); this.lift.hidden = true; if (t) this.composer.point({ quote: t, label: gist(t, 60) }); } }, icon('chat', 14), 'دربارهٔ همین بگو');
-    this.composer = new Composer(this); this.el = h('section.talk', { 'aria-label': 'سرتیم' }, h('div.feedbox', this.feed, this.fresh), this.heard, this.composer.el, this.lift); this.composer.drops(this.el); this.resize(Number(keep.get('talk')) || 14.5);
+    this.composer = new Composer(this); this.crew = h('div.crewnow', { hidden: true, 'aria-label': 'تیم همین الان' }); this.el = h('section.talk', { 'aria-label': 'سرتیم' }, h('div.feedbox', this.feed, this.fresh), this.heard, this.crew, this.composer.el, this.lift); this.composer.drops(this.el); this.resize(Number(keep.get('talk')) || 14.5);
     const hand = () => { this.hand = performance.now(); }; for (const k of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'focusin']) this.feed.addEventListener(k, hand, { passive: true }); this.feed.addEventListener('pointermove', e => { if (e.buttons) hand(); }, { passive: true });
     this.feed.addEventListener('scroll', () => this.scrolled(), { passive: true }); const hold = () => this.follow(); this.feed.addEventListener('load', hold, true); const watch = new ResizeObserver(hold); watch.observe(this.feed); watch.observe(this.lane);
     this.feed.addEventListener('click', e => this.tap(e)); this.feed.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-go]')) { e.preventDefault(); this.app.go(e.target.dataset.go, e.target); } }); this.feed.addEventListener('input', e => { const x = e.target.closest('.versus'); if (x) x.style.setProperty('--at', `${e.target.value}%`); });
@@ -63,7 +63,12 @@ export class Chat {
   }
   /** Everything that moves with the team's steps, several times a second. */
   lively(v = this.v) {
-    if (!v || this.id !== v.project.id) return; this.proofs(); this.thinking(); for (const t of this.things.values()) if (t instanceof Ticket) t.lively(v); else if (t.kind) t.sync(); if (this.sinceRow) this.drawSince(); for (const [k, s] of this.things) if (s.words && s.x?.end) this.under(k, s); this.follow();
+    if (!v || this.id !== v.project.id) return; this.team(v); this.proofs(); this.thinking(); for (const t of this.things.values()) if (t instanceof Ticket) t.lively(v); else if (t.kind) t.sync(); if (this.sinceRow) this.drawSince(); for (const [k, s] of this.things) if (s.words && s.x?.end) this.under(k, s); this.follow();
+  }
+  /** Everybody who is at work right now, one line each, always in sight above where you write: what they are doing this moment and on which account. A tap opens their live screen. */
+  team(v) {
+    const N = this.app.now, on = v.team.filter(m => m.id !== 'lead' && m.busy), list = on.map(m => { const d = doing(N, m.id, v.places || {}); return { m, text: m.busy.failed ? `گیر کرد: ${m.busy.failed}` : d?.text || 'داره شروع می‌کنه…', bad: !!m.busy.failed, k: d?.step?.k || 'think' }; });
+    this.crew.hidden = !list.length; part(this.crew, list.map(x => [x.m.id, x.text, x.m.busy.on, x.m.busy.account, x.m.busy.at, x.bad]), () => list.map(({ m, text, bad }) => h('button', { type: 'button', class: bad ? 'bad' : '', title: `${m.name} سرِ «${m.busy.title}»${m.busy.account ? ` · ${m.busy.account}` : ''}`, onclick: () => this.app.live(m.id) }, portrait(v, m.id, 22), h('b', m.name), h('span', { dir: 'auto' }, text), m.busy.account && h('small.acc', { dir: 'ltr' }, m.busy.account), h('time', { 'data-clock': m.busy.at }, ticks(Date.now() - m.busy.at)))));
   }
   /** A half-written answer from the factory: { run, i, text }, or null when the pen is lifted. */
   hear(w) {
@@ -96,7 +101,7 @@ export class Chat {
   draw(row, x, v, named) {
     const app = this.app; let t = this.things.get(x.key);
     switch (x.k) {
-      case 'me': return part(row, [x.text, x.state, x.about, x.label, x.pics, x.images?.length, x.key === this.last.me?.key && v.lead.state === 'thinking'], () => this.mine(x, v));
+      case 'me': return part(row, [x.text, x.state, x.about, x.label, x.pics, x.images?.length, x.key === this.last.me?.key && v.lead.state === 'thinking', x.edited, this.editing === x.key], () => this.mine(x, v));
       case 'chosen': return part(row, [x.q, x.state], () => chosen(this, x.q)); case 'lead': return this.says(row, x, v, named); case 'notes': return this.notes(row, x, named);
       case 'work': if (!t) this.things.set(x.key, t = new Ticket(this, row)); return t.sync(x, v); case 'shelf': if (!t) this.things.set(x.key, t = new Shelf(this, row)); return t.sync(x, v);
       case 'card': if (!t) { this.things.set(x.key, t = pageCard(x.kind, app)); row.replaceChildren(h('div.rail', h('span.stamp.spark', icon('spark', 14))), h('div.cell', t.el)); } t.sync(); return this.signs.refresh(row);
@@ -110,7 +115,16 @@ export class Chat {
   /** Your own words, and how far they have come. */
   mine(x, v) {
     const pics = x.images?.length ? x.images : x.pics || [], about = x.label || x.about, last = x.key === this.last.me?.key; const state = x.state === 'failed' ? h('small.went.bad', 'نرفت. ', h('button.link', { type: 'button', onclick: () => { this.sent = this.sent.filter(m => m.id !== x.id); this.send(x.text, x.extra); } }, 'دوباره بفرست'), ' ', h('button.link', { type: 'button', onclick: () => { this.sent = this.sent.filter(m => m.id !== x.id); this.paint(); this.fill(x.text); } }, 'بیارش توی کادر')) : x.state === 'sending' ? h('small.went', icon('clock', 12), 'داره می‌ره…') : x.state === 'queued' ? h('small.went', icon('clock', 12), 'گذاشتم روی میزش؛ بعد از این قدم می‌خونه') : x.state === 'going' ? h('small.went', icon('check', 12), 'رسید') : last && v.lead.state === 'thinking' ? h('small.went', icon('check', 12), 'خوند') : null;
-    return [h('div.dent', { dir: dirOf(x.text), title: clock(x.at) }, about && h('small.re', icon('chat', 12), gist(about, 70)), pics.length > 0 && h('div.pics1', pics.map(p => h('button', { type: 'button', 'aria-label': 'عکسی که فرستادی', onclick: () => this.app.sheets.gallery(p, pics.map(f => ({ file: f, say: 'عکسی که فرستادی' }))) }, h('img', { src: this.app.file(p), alt: '' })))), x.text && h('p', x.text)), state];
+    if (this.editing === x.key) return this.editor(x);
+    const can = x.run && x.i && x.state === 'read' && !this.app.practice, tools = (can || x.edited) && h('small.went.mend', x.edited && h('span', { title: x.was ? `قبلاً: ${x.was}` : '' }, icon('pen', 12), 'ویرایش شد'), can && h('button.link', { type: 'button', onclick: () => { this.editing = x.key; this.paint(); } }, icon('pen', 12), 'ویرایش'));
+    return [h('div.dent', { dir: dirOf(x.text), title: clock(x.at) }, about && h('small.re', icon('chat', 12), gist(about, 70)), pics.length > 0 && h('div.pics1', pics.map(p => h('button', { type: 'button', 'aria-label': 'عکسی که فرستادی', onclick: () => this.app.sheets.gallery(p, pics.map(f => ({ file: f, say: 'عکسی که فرستادی' }))) }, h('img', { src: this.app.file(p), alt: '' })))), x.text && h('p', x.text)), state, tools];
+  }
+  /** Your own message, open to be changed. Enter keeps it, Escape leaves it as it was; the lead hears what changed. */
+  editor(x) {
+    const done = () => { this.editing = null; this.paint(); }, box = h('textarea.mendbox', { value: x.text, dir: 'auto', rows: Math.min(8, Math.max(2, x.text.split('\n').length)), 'aria-label': 'پیامت رو ویرایش کن' }), keep = h('button.mendgo', { type: 'button' }, 'ذخیره و خبر به سرتیم');
+    const save = async () => { const text = box.value.trim(); if (!text || text === x.text.trim()) return done(); keep.disabled = box.disabled = true; try { await this.app.post('edit', { run: x.run, i: x.i, text }); this.app.toast('سرتیم فهمید پیامت عوض شده.', 'ok'); done(); } catch (e) { keep.disabled = box.disabled = false; this.app.toast(e.message, 'bad'); } };
+    keep.onclick = save; box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); } else if (e.key === 'Escape') { e.preventDefault(); done(); } }; requestAnimationFrame(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); });
+    return [h('div.dent.mending', box, h('div.mendbar', keep, h('button.link', { type: 'button', onclick: done }, 'بی‌خیال')))];
   }
   says(row, x, v, named) {
     let s = this.things.get(x.key); if (!s) { s = { rail: h('div.rail'), words: h('div.words'), foot: h('div.after') }; this.things.set(x.key, s); row.replaceChildren(s.rail, h('div.cell', s.words, s.foot)); } s.x = x; part(s.rail, [!!x.first, v.team.find(m => m.role === 'lead')?.vendor], () => x.first ? this.leadFace() : null);
